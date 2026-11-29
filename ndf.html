@@ -74,6 +74,20 @@ input[type=date]{color-scheme:dark}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#000}
 .btn.primary:hover{filter:brightness(1.08)}
 .btn.ghost{background:none}
+.btn.okbtn{background:var(--green-bg);border-color:rgba(74,222,128,.45);color:var(--green)}
+.btn.okbtn:hover{border-color:var(--green)}
+.btn svg{width:12px;height:12px;flex:none}
+.ico{display:inline-flex;align-items:center;justify-content:center;background:none;border:1px solid var(--border);color:var(--muted);width:30px;height:30px;cursor:pointer;padding:0}
+.ico:hover{border-color:#555;color:#fff}
+.ico.danger:hover{border-color:var(--red);color:var(--red)}
+.ico svg{width:12px;height:12px;display:block}
+.combo{position:absolute;z-index:70;background:var(--card);border:1px solid #3a3a3a;box-shadow:0 14px 34px rgba(0,0,0,.55);max-height:290px;overflow-y:auto}
+.combo .opt{padding:9px 12px;font-size:0.84rem;cursor:pointer;display:flex;align-items:baseline;gap:8px}
+.combo .opt small{color:var(--dim);font-size:0.66rem;font-family:'Syne Mono',monospace;margin-left:auto}
+.combo .opt.on,.combo .opt:hover{background:var(--card2)}
+.combo .opt.create{color:var(--accent);border-top:1px solid var(--border);font-weight:600}
+.combo .none{padding:11px 12px;color:var(--muted);font-size:0.8rem}
+.combo .head{padding:8px 12px;font-size:0.6rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim);border-bottom:1px solid var(--border2);font-family:'Syne Mono',monospace}
 .btn.danger:hover{border-color:var(--red);color:var(--red)}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 .btn.sm{padding:6px 10px;font-size:0.72rem}
@@ -190,7 +204,8 @@ table.hist{width:100%;border-collapse:collapse;min-width:900px}
 .tag{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--border);padding:5px 8px;font-size:0.76rem}
 .tag.ro{color:var(--muted);border-style:dashed}
 .tag img{height:16px;width:auto;filter:invert(1)}
-.tag button{background:none;border:0;color:var(--dim);cursor:pointer}
+.tag button{background:none;border:0;color:var(--dim);cursor:pointer;display:inline-flex;align-items:center;padding:0}
+.tag button svg{width:10px;height:10px}
 .tag button:hover{color:var(--red)}
 .add-row{display:flex;gap:8px}
 .add-row input{flex:1}
@@ -255,8 +270,7 @@ table.types{width:100%;border-collapse:collapse;margin-bottom:10px}
         </div>
         <div class="f c5">
           <label for="fPerson">Rechercher dans la liste</label>
-          <input type="text" id="fPerson" list="dlPeople" placeholder="Tape un nom pour remplir prénom et nom" autocomplete="off">
-          <datalist id="dlPeople"></datalist>
+          <input type="text" id="fPerson" data-combo="people" placeholder="Tape un nom, ou crée la personne" autocomplete="off">
         </div>
 
         <div class="f c3">
@@ -307,7 +321,6 @@ table.types{width:100%;border-collapse:collapse;margin-bottom:10px}
         <button class="btn sm ghost" id="okAll" type="button">Tout confirmer</button>
       </div>
       <p class="legend" id="legend"></p>
-      <datalist id="dlProjets"></datalist>
       <input type="file" id="attachIn" accept=".pdf,image/jpeg,image/png,image/webp" hidden>
     </div>
 
@@ -423,11 +436,12 @@ table.types{width:100%;border-collapse:collapse;margin-bottom:10px}
       <div class="vacts">
         <button class="btn sm" id="vPrev" type="button">← Précédente</button>
         <button class="btn sm" id="vNext" type="button">Suivante →</button>
-        <button class="btn primary" id="vOk" type="button">Confirmer cette pièce</button>
+        <button class="btn primary" id="vOk" type="button">Valider cette pièce</button>
       </div>
     </div>
   </div>
 </div>
+<div class="combo hide" id="combo"></div>
 <div id="toast"></div>
 <div id="busy" class="hide"><div><span class="spin"></span><span id="busyTxt">Traitement…</span></div></div>
 
@@ -898,6 +912,8 @@ function busy(txt){const b=$('#busy');if(txt){$('#busyTxt').textContent=txt;b.cl
 function splitName(full){const p=String(full||'').trim().split(/\s+/);if(p.length<2)return{prenom:p[0]||'',nom:''};return{prenom:p[0],nom:p.slice(1).join(' ')};}
 function typeOf(k){return S.config.types.find(t=>t.k===k)||{k,l:k||'—',c:''};}
 function socById(id){return S.societes.find(s=>s.id===id);}
+const SVG_X='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
+const SVG_OK='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.6l3.2 3.2L13 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function devInfo(c){return DEVISES.find(d=>d.c===c)||{c:c||'EUR',n:c||'EUR',fx:1};}
 function fxDefaut(c){const d=devInfo(c);return d.fixe?d.fx:num((S.config.fx||{})[c])||d.fx||1;}
 function fxOf(l){const f=num(l&&l.fx);return f>0?f:1;}
@@ -1069,13 +1085,7 @@ function fillLists(){
   if(n&&n.societeId&&!socById(n.societeId)&&n.societeSnap)socs.push({...n.societeSnap,id:n.societeId});
   $('#fSoc').innerHTML=socs.map(s=>`<option value="${esc(s.id)}">${esc(s.nom)}${s.nomCom?' · '+esc(s.nomCom):''}</option>`).join('');
   if(n)$('#fSoc').value=n.societeId;
-  $('#dlPeople').innerHTML=peopleFor(n?n.personType:'artiste').map(p=>`<option value="${esc(p.label)}">`).join('');
   $('#dlObjet').innerHTML=OBJETS.map(o=>`<option value="${esc(o)}">`).join('');
-  const pj=new Map();
-  peopleFor('artiste').forEach(a=>{const v=`${a.prenom} ${a.nom}`.trim();if(v)pj.set(normKey(v),v);});
-  (S.config.projets||[]).forEach(v=>{if(v)pj.set(normKey(v),v);});
-  PROJETS_TYPES.forEach(v=>pj.set(normKey(v),v));
-  $('#dlProjets').innerHTML=[...pj.values()].sort((a,b)=>a.localeCompare(b,'fr',{sensitivity:'base'})).map(v=>`<option value="${esc(v)}">`).join('');
   const hs=$('#hSoc'),cur=hs.value;
   const names=new Set(S.societes.map(s=>s.nom));Object.values(S.items).forEach(x=>x.societe&&names.add(x.societe));
   hs.innerHTML='<option value="">Toutes les sociétés</option>'+[...names].sort().map(s=>`<option ${s===cur?'selected':''}>${esc(s)}</option>`).join('');
@@ -1122,7 +1132,8 @@ function bindForm(){
   $('#fMois').addEventListener('change',()=>{formToState();S.periodTouched=true;markDirty();});
   $('#fAnnee').addEventListener('input',()=>{S.periodTouched=true;});
   $('#fPerson').addEventListener('change',e=>{
-    const v=e.target.value;const p=peopleFor(S.cur.personType).find(x=>x.label===v);
+    const v=e.target.value.trim();if(!v)return;
+    const p=peopleFor(S.cur.personType).find(x=>normKey(x.label)===normKey(v));
     const o=p||splitName(v);
     $('#fPrenom').value=o.prenom||'';$('#fNom').value=o.nom||'';formToState();markDirty();
   });
@@ -1144,7 +1155,7 @@ function renderPays(){
       <td style="width:190px"><select data-p="methode">${METHODES.map(m=>`<option ${m===r.methode?'selected':''}>${m}</option>`).join('')}</select></td>
       <td></td>
       <td style="width:130px"><input type="text" inputmode="decimal" class="amt" data-p="montant" value="${inAmt(r.montant)}"></td>
-      <td class="lastc"><button type="button" class="ico" data-p-del="${i}" title="Retirer ce règlement">✕</button></td>
+      <td class="lastc"><button type="button" class="btn sm ghost danger" data-p-del="${i}">Retirer</button></td>
     </tr>`).join(''):`<tr><td colspan="5" class="empty" style="border:0;color:var(--muted);font-size:0.85rem;text-align:left;padding:10px 0">Aucun règlement pour l'instant : la note est à régler.</td></tr>`;
   renderPays2();
 }
@@ -1219,11 +1230,11 @@ function ratesHTML(l,dev){
       <label>HT</label><input type="text" inputmode="decimal" data-rk="ht" value="${inAmt(r.ht)}">
       <label>TVA</label><input type="text" inputmode="decimal" data-rk="tva" value="${inAmt(r.tva)}">
       <label>TTC</label><input type="text" inputmode="decimal" data-rk="ttc" value="${inAmt(r.ttc)}">
-      <button type="button" class="ico" data-act="rdel" title="Retirer ce taux">✕</button>
+      <button type="button" class="btn sm ghost danger" data-act="rdel">Retirer ce taux</button>
     </div>`).join('')
   +`<div><button type="button" class="btn sm ghost" data-act="radd">+ Ajouter un taux</button></div></div>`;
 }
-function stateLabel(l){return l.ok?'Confirmée':(l.check?'Lecture incertaine — à vérifier':'À confirmer');}
+function stateLabel(l){return l.ok?'Validée':(l.check?'Lecture incertaine — à vérifier':'À vérifier');}
 function pieceHTML(l,i,flash){
   const multi=l.taux.length>1;
   const dev=l.devise||'EUR';const foreign=dev!=='EUR';
@@ -1236,13 +1247,12 @@ function pieceHTML(l,i,flash){
   return`<div class="${cls}" data-id="${l.id}">
     <div class="p-head">
       <span class="p-num">Pièce ${i+1}</span>
-      <span class="p-pj ${hasPj?'':'none'}">${hasPj?'PJ '+l.pj:'sans justificatif'}</span>
+      <span class="p-pj ${hasPj?'':'none'}">${hasPj?'justificatif joint':'sans justificatif'}</span>
       <span class="p-state">${stateLabel(l)}</span>
       <div class="p-acts">
-        ${hasPj?'<button type="button" class="btn sm" data-act="view">Aperçu</button>':'<button type="button" class="btn sm" data-act="attach">Joindre un fichier</button>'}
-        <button type="button" class="btn sm ${l.ok?'ghost':'primary'}" data-act="ok">${l.ok?'Rouvrir':'Confirmer'}</button>
-        <button type="button" class="ico" data-act="dup" title="Dupliquer la pièce">⧉</button>
-        <button type="button" class="ico" data-act="del" title="Supprimer la pièce">✕</button>
+        ${hasPj?'<button type="button" class="btn sm" data-act="view">Aperçu du justificatif</button>':'<button type="button" class="btn sm" data-act="attach">Joindre un justificatif</button>'}
+        <button type="button" class="btn sm ${l.ok?'okbtn':'primary'}" data-act="ok" title="${l.ok?'Cliquer pour rouvrir cette pièce':'Valider les informations de cette pièce'}">${l.ok?SVG_OK+' Validée':'Valider'}</button>
+        <button type="button" class="btn sm ghost danger" data-act="del">Supprimer</button>
       </div>
     </div>
     <div class="grid p-grid">
@@ -1251,7 +1261,7 @@ function pieceHTML(l,i,flash){
       <div class="f c6"><label>Objet de la dépense</label><input type="text" data-k="objet" value="${esc(l.objet)}" placeholder="Ce qui a été payé"></div>
 
       <div class="f c4"><label>Précision <span class="req">*</span></label><input type="text" data-k="precision" value="${esc(l.precision)}" placeholder="Session, séminaire, rendez-vous…" autocomplete="off"></div>
-      <div class="f c4"><label>Artiste ou projet concerné <span class="req">*</span></label><input type="text" data-k="projet" list="dlProjets" value="${esc(l.projet)}" placeholder="Artiste, tournée, projet…" autocomplete="off"></div>
+      <div class="f c4"><label>Artiste ou projet concerné <span class="req">*</span></label><input type="text" data-k="projet" data-combo="projets" value="${esc(l.projet)}" placeholder="Artiste, tournée, projet…" autocomplete="off"></div>
       <div class="f c4"><label>Type de frais</label><select data-k="type">${typeOptions(l.type)}</select></div>
 
       <div class="f c2"><label>Devise</label><select data-k="devise">${curOptions(dev)}</select></div>
@@ -1280,8 +1290,8 @@ function paintLegend(){
   if(!L.length){leg.classList.add('hide');return;}
   leg.classList.remove('hide');
   leg.innerHTML=todo
-    ?`<i></i>${todo} pièce${todo>1?'s':''} à confirmer : ouvre l'aperçu du justificatif, complète la précision et l'artiste ou le projet, puis clique « Confirmer ».`
-    :'Toutes les pièces sont confirmées.';
+    ?`<i></i>${todo} pièce${todo>1?'s':''} à vérifier : ouvre l'aperçu du justificatif, complète la précision et l'artiste ou le projet, puis clique « Valider ».`
+    :'Toutes les pièces sont validées.';
 }
 function paintState(l){
   const box=rowEl(l.id);if(!box)return;
@@ -1290,7 +1300,11 @@ function paintState(l){
   box.classList.toggle('chk',!!l.check&&!l.ok);
   const st=box.querySelector('.p-state');if(st)st.textContent=stateLabel(l);
   const b=box.querySelector('[data-act="ok"]');
-  if(b){b.textContent=l.ok?'Rouvrir':'Confirmer';b.classList.toggle('primary',!l.ok);b.classList.toggle('ghost',!!l.ok);}
+  if(b){
+    b.innerHTML=l.ok?SVG_OK+' Validée':'Valider';
+    b.classList.toggle('primary',!l.ok);b.classList.toggle('okbtn',!!l.ok);
+    b.title=l.ok?'Cliquer pour rouvrir cette pièce':'Valider les informations de cette pièce';
+  }
   paintLegend();
   if(vOpen()&&S.viewing===l.id)paintViewer();
 }
@@ -1312,8 +1326,8 @@ function clearCheck(l){if(l.check){l.check=false;paintState(l);}}
 function unconfirm(l){if(l.ok){l.ok=false;paintState(l);}}
 function setOk(l,v){
   if(v){
-    if(!String(l.precision||'').trim()){toast('Complète la précision (session, séminaire, rdv…) avant de confirmer',true);return false;}
-    if(!String(l.projet||'').trim()){toast("Indique l'artiste ou le projet concerné avant de confirmer",true);return false;}
+    if(!String(l.precision||'').trim()){toast('Complète la précision (session, séminaire, rdv…) avant de valider',true);return false;}
+    if(!String(l.projet||'').trim()){toast("Indique l'artiste ou le projet concerné avant de valider",true);return false;}
   }
   l.ok=!!v;if(l.ok)l.check=false;
   paintState(l);
@@ -1375,8 +1389,11 @@ function bindLines(){
     if(act==='radd'){const t=nextRate(l);l.taux.push({t:t==null?0:t,ht:0,tva:0,ttc:0});recomputeLine(l);unconfirm(l);markDirty();renderLines();return;}
     if(act==='ok'){if(setOk(l,!l.ok))markDirty();}
     if(act==='toggle'){l.open=!l.open;renderLines();}
-    if(act==='del'){if(l.pj!=null&&!confirm(`Supprimer la pièce ${i+1}${pjAvailable(l.pj)?' et son justificatif':''} ?`))return;L.splice(i,1);markDirty();renderLines();}
-    if(act==='dup'){const c=JSON.parse(JSON.stringify(l));c.id=uid('l');c.pj=l.pj;c.ok=false;L.splice(i+1,0,c);markDirty();renderLines([c.id]);}
+    if(act==='del'){
+      if(!confirm(`Supprimer la pièce ${i+1}${pjAvailable(l.pj)?' et son justificatif':''} ?`))return;
+      if(l.pj!=null)S.pjFiles.delete(l.pj);
+      L.splice(i,1);markDirty();renderLines();
+    }
     if(act==='view')openViewer(l.id);
     if(act==='attach'){S.attachFor=l.id;$('#attachIn').click();}
   });
@@ -1395,7 +1412,7 @@ function bindLines(){
     const miss=L.filter(l=>!String(l.precision||'').trim()||!String(l.projet||'').trim()).length;
     L.forEach(l=>{if(String(l.precision||'').trim()&&String(l.projet||'').trim()){l.ok=true;l.check=false;}});
     markDirty();renderLines();
-    toast(miss?`${miss} pièce${miss>1?'s':''} incomplète${miss>1?'s':''} : précision et artiste ou projet obligatoires`:'Toutes les pièces sont confirmées',!!miss);
+    toast(miss?`${miss} pièce${miss>1?'s':''} incomplète${miss>1?'s':''} : précision et artiste ou projet obligatoires`:'Toutes les pièces sont validées',!!miss);
   });
 }
 function sortLines(){
@@ -1407,6 +1424,115 @@ function nextPj(){
   S.pjFiles.forEach((_,k)=>{if(k>m)m=k;});
   if(S.stored&&S.stored.id===S.cur.id)(S.stored.meta.annexes||[]).forEach(a=>{if(a.pj>m)m=a.pj;});
   return m+1;
+}
+
+/* ---------- liste déroulante (recherche + création) ---------- */
+function projetList(){
+  const m=new Map();
+  peopleFor('artiste').forEach(a=>{const v=`${a.prenom} ${a.nom}`.trim();if(v)m.set(normKey(v),{label:v,sub:'artiste'});});
+  (S.config.projets||[]).forEach(v=>{if(v&&!m.has(normKey(v)))m.set(normKey(v),{label:v,sub:'projet'});});
+  PROJETS_TYPES.forEach(v=>{if(!m.has(normKey(v)))m.set(normKey(v),{label:v,sub:'projet'});});
+  return[...m.values()].sort((a,b)=>a.label.localeCompare(b.label,'fr',{sensitivity:'base'}));
+}
+const COMBO={
+  people:{
+    title:()=>S.cur.personType==='equipe'?'Membres de l\'équipe':'Artistes',
+    items:()=>peopleFor(S.cur.personType).map(p=>({label:p.label,prenom:p.prenom,nom:p.nom})),
+    pick(o,input){
+      input.value=o.label;
+      $('#fPrenom').value=o.prenom||'';$('#fNom').value=o.nom||'';
+      formToState();markDirty();
+    },
+    create(v,input){
+      const o={label:v,...splitName(v)};
+      if(!o.nom){toast('Saisis le prénom et le nom, par exemple « Louise Mugler »',true);return;}
+      const key=S.cur.personType==='equipe'?'equipe':'artistes';
+      S.config[key]=[...(S.config[key]||[]),o];saveConfig();
+      this.pick(o,input);
+      toast(`${v} ajouté${S.cur.personType==='equipe'?'':'e'} à la liste`);
+    }
+  },
+  projets:{
+    title:()=>'Artistes et projets',
+    items:projetList,
+    pick(o,input){
+      input.value=o.label;
+      const box=input.closest('.piece');if(!box)return;
+      const l=lineById(box.dataset.id);if(!l)return;
+      l.projet=o.label;unconfirm(l);markDirty();
+    },
+    create(v,input){
+      if(!(S.config.projets||[]).some(x=>normKey(x)===normKey(v))){
+        S.config.projets=[...(S.config.projets||[]),v].slice(-80);saveConfig();
+      }
+      this.pick({label:v},input);
+      toast(`« ${v} » ajouté à la liste`);
+    }
+  }
+};
+const CB={input:null,key:null,idx:-1,opts:[]};
+function comboEl(){return $('#combo');}
+function comboOpen(input){
+  if(!COMBO[input.dataset.combo])return;
+  CB.input=input;CB.key=input.dataset.combo;CB.idx=-1;
+  comboRender();comboEl().classList.remove('hide');comboPos();
+}
+function comboPos(){
+  const el=comboEl(),i=CB.input;if(!i)return;
+  const r=i.getBoundingClientRect();
+  el.style.left=(r.left+window.scrollX)+'px';
+  el.style.top=(r.bottom+window.scrollY+4)+'px';
+  el.style.width=Math.max(r.width,220)+'px';
+}
+function comboRender(){
+  const cfg=COMBO[CB.key];const q=normKey(CB.input.value);
+  const all=cfg.items();
+  let list=(q?all.filter(o=>normKey(o.label).includes(q)):all).slice(0,60);
+  const v=CB.input.value.trim();
+  if(v&&!all.some(o=>normKey(o.label)===q))list=[...list,{create:true,label:v}];
+  CB.opts=list;
+  comboEl().innerHTML=`<div class="head">${esc(cfg.title())}</div>`+(list.length
+    ?list.map((o,i)=>o.create
+      ?`<div class="opt create ${i===CB.idx?'on':''}" data-i="${i}">+ Créer « ${esc(o.label)} »</div>`
+      :`<div class="opt ${i===CB.idx?'on':''}" data-i="${i}">${esc(o.label)}${o.sub?`<small>${esc(o.sub)}</small>`:''}</div>`).join('')
+    :'<div class="none">Aucune entrée : commence à taper pour en créer une.</div>');
+}
+function comboClose(){comboEl().classList.add('hide');CB.input=null;CB.key=null;CB.idx=-1;CB.opts=[];}
+function comboPick(i){
+  const o=CB.opts[i];if(!o||!CB.input)return;
+  const cfg=COMBO[CB.key],input=CB.input;
+  comboClose();
+  if(o.create)cfg.create(o.label,input);else cfg.pick(o,input);
+}
+function bindCombo(){
+  document.addEventListener('focusin',e=>{
+    const i=e.target.closest&&e.target.closest('[data-combo]');
+    if(i)comboOpen(i);else if(CB.input&&!e.target.closest('#combo'))comboClose();
+  });
+  document.addEventListener('input',e=>{if(CB.input&&e.target===CB.input){CB.idx=-1;comboRender();comboPos();}});
+  document.addEventListener('keydown',e=>{
+    if(!CB.input)return;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+      e.preventDefault();
+      const n=CB.opts.length;if(!n)return;
+      CB.idx=(CB.idx+(e.key==='ArrowDown'?1:-1)+n+1)%n;
+      comboRender();
+    }else if(e.key==='Enter'){
+      if(CB.idx>=0){e.preventDefault();comboPick(CB.idx);}
+      else if(CB.opts.length===1){e.preventDefault();comboPick(0);}
+      else comboClose();
+    }else if(e.key==='Escape'){comboClose();}
+    else if(e.key==='Tab')comboClose();
+  });
+  comboEl().addEventListener('mousedown',e=>{
+    const o=e.target.closest('.opt');if(!o)return;
+    e.preventDefault();comboPick(+o.dataset.i);
+  });
+  document.addEventListener('mousedown',e=>{
+    if(CB.input&&!e.target.closest('#combo')&&e.target!==CB.input)comboClose();
+  });
+  window.addEventListener('scroll',()=>{if(CB.input)comboPos();},true);
+  window.addEventListener('resize',()=>{if(CB.input)comboPos();});
 }
 
 /* ---------- visionneuse des justificatifs ---------- */
@@ -1447,7 +1573,7 @@ function paintViewer(){
   const l=lineById(S.viewing);if(!l)return;
   const all=pjLines();const k=all.findIndex(x=>x.id===l.id);
   const i=S.cur.lignes.indexOf(l);
-  $('#vTitle').textContent=`Pièce ${i+1}${l.pj!=null?' · PJ '+l.pj:''}`;
+  $('#vTitle').textContent=`Pièce ${i+1}`;
   $('#vPos').textContent=all.length>1?`${k+1} / ${all.length} justificatifs`:'';
   const ty=typeOf(l.type);
   const mt=(l.devise||'EUR')==='EUR'?fmtEUR(l.ttc):`${fmtDev(l.ttc,l.devise)} = ${fmtEUR(l.ttcE)}`;
@@ -1460,8 +1586,8 @@ function paintViewer(){
     esc(ty.l),`<b>${esc(mt)}</b>`
   ].filter(Boolean).join(' · ');
   const ok=$('#vOk');
-  ok.textContent=l.ok?'Pièce confirmée':'Confirmer cette pièce';
-  ok.classList.toggle('primary',!l.ok);
+  ok.innerHTML=l.ok?SVG_OK+' Pièce validée':'Valider cette pièce';
+  ok.classList.toggle('primary',!l.ok);ok.classList.toggle('okbtn',!!l.ok);
   $('#vPrev').disabled=all.length<2;$('#vNext').disabled=all.length<2;
 }
 function closeViewer(){
@@ -1481,7 +1607,7 @@ function bindViewer(){
   $('#vOk').addEventListener('click',()=>{
     const l=lineById(S.viewing);if(!l)return;
     if(l.ok){closeViewer();return;}
-    if(setOk(l,true)){markDirty();toast('Pièce confirmée');
+    if(setOk(l,true)){markDirty();toast('Pièce validée');
       const all=pjLines();if(all.length>1&&all.some(x=>!x.ok))stepViewer(1);else closeViewer();}
   });
   $('#viewer').addEventListener('click',e=>{if(e.target.id==='viewer')closeViewer();});
@@ -1717,20 +1843,20 @@ function buildRecap(n,pjOk){
       :`${fmtNum(l.tvaE)} (${fmtRate(l.taux[0].t)})`;
     const extra=[[l.precision?'Précision : '+l.precision:'',l.projet?'Projet : '+l.projet:''].filter(Boolean).join(' · '),
       foreign?`Payé ${fmtDev(l.ttc,l.devise)} (1 € = ${fmtFx(l.fx)})`:''].filter(Boolean).join('\n');
-    return[String(i+1),pjOk(l.pj)?String(l.pj):'—',fmtDate(l.date),
+    return[String(i+1),pjOk(l.pj)?'oui':'—',fmtDate(l.date),
       {content:pdfTxt((l.fournisseur||'—')+'\n'+(l.objet||'')+(extra?'\n'+extra:'')),sup:pdfTxt(l.fournisseur||'—')},
       pdfTxt(ty.l+(ty.c?'\n'+ty.c:'')),fmtNum(l.htE),tvaTxt,fmtNum(l.ttcE)];
   });
   doc.autoTable({
     startY:y,margin:{left:M,right:M,bottom:18},
-    head:[['N°','PJ','Date','Dépense','Type de frais','HT','TVA (taux)','TTC']],
+    head:[['N°','Justif.','Date','Dépense','Type de frais','HT','TVA (taux)','TTC']],
     body:body.length?body:[['','','','Aucune dépense','','','','']],
     foot:[['','','','','Total',fmtNum(t.ht),fmtNum(t.tva),fmtEUR(t.ttc)]],
     theme:'plain',showFoot:'lastPage',
     styles:{font:'helvetica',fontSize:8.3,textColor:INK,cellPadding:{top:2.6,bottom:2.6,left:1.8,right:1.8},valign:'middle',overflow:'linebreak'},
     headStyles:{fillColor:INK,textColor:255,fontStyle:'bold',fontSize:7.6},
     footStyles:{fillColor:SOFT,textColor:INK,fontStyle:'bold',fontSize:9},
-    columnStyles:{0:{cellWidth:8,halign:'center',textColor:MUT},1:{cellWidth:8,halign:'center',textColor:MUT},2:{cellWidth:18},3:{cellWidth:'auto'},4:{cellWidth:27,fontSize:7.5},5:{cellWidth:18,halign:'right'},6:{cellWidth:24,halign:'right',fontSize:7.6},7:{cellWidth:20,halign:'right',fontStyle:'bold'}},
+    columnStyles:{0:{cellWidth:8,halign:'center',textColor:MUT},1:{cellWidth:12,halign:'center',textColor:MUT,fontSize:7.4},2:{cellWidth:18},3:{cellWidth:'auto'},4:{cellWidth:27,fontSize:7.5},5:{cellWidth:18,halign:'right'},6:{cellWidth:24,halign:'right',fontSize:7.6},7:{cellWidth:20,halign:'right',fontStyle:'bold'}},
     didParseCell:d=>{if(d.column.index>=5)d.cell.styles.halign='right';if(d.column.index<2)d.cell.styles.halign='center';},
     willDrawCell:d=>{
       if(d.section==='body'&&d.column.index===3&&d.cell.raw&&d.cell.raw.sup!=null){d.cell._lines=d.cell.text.slice();d.cell.text=[];}
@@ -1753,7 +1879,7 @@ function buildRecap(n,pjOk){
   });
   y=doc.lastAutoTable.finalY+4;
   const pjCount=new Set(lines.map(l=>l.pj).filter(pjOk)).size;
-  if(pjCount){doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...MUT);doc.text(`${pjCount} pièce${pjCount>1?'s':''} jointe${pjCount>1?'s':''} en annexe, numérotée${pjCount>1?'s':''} selon la colonne PJ.`,M,y+2);}
+  if(pjCount){doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...MUT);doc.text(`${pjCount} justificatif${pjCount>1?'s':''} en annexe, un par pièce, dans le même ordre que ce tableau.`,M,y+2);}
   y+=9;
 
   // Ventilation + total
@@ -1866,7 +1992,7 @@ function annexInfo(n,pj){
   return[
     `Note de frais ${refOf(n)} · ${soc.nom||''} · ${n.prenom} ${(n.nom||'').toUpperCase()} · ${MOIS[n.mois-1]} ${n.annee}`,
     `Objet : ${n.objet||'—'} · Total de la note ${fmtEUR(t.ttc)} · ${pay}`,
-    `Pièce jointe n°${pj} · ${fmtEUR(sum)} · ${det||'non rattachée à une ligne'}`
+    `${det||'Justificatif'} · Total de la pièce ${fmtEUR(sum)}`
   ];
 }
 function drawBand(page,info,fonts,rgb,k,total){
@@ -1901,7 +2027,7 @@ async function buildPdf(n){
   const out=await PDFDocument.load(recap.bytes);
   const fonts={b:await out.embedFont(StandardFonts.HelveticaBold),r:await out.embedFont(StandardFonts.Helvetica)};
   const oldDoc=old&&oldAnn.size?await PDFDocument.load(old.bytes):null;
-  const pjs=[...new Set(n.lignes.map(l=>l.pj).filter(pjOk))].sort((a,b)=>a-b);
+  const pjs=[];n.lignes.forEach(l=>{if(pjOk(l.pj)&&!pjs.includes(l.pj))pjs.push(l.pj);});
   const annexes=[];const failed=[];
   for(const pj of pjs){
     const start=out.getPageCount();
@@ -1968,7 +2094,7 @@ function validate(n){
   const noProj=(n.lignes||[]).filter(l=>!String(l.projet||'').trim()).length;
   if(noProj)miss.push(`l'artiste ou le projet de ${noProj} pièce${noProj>1?'s':''}`);
   const noOk=(n.lignes||[]).filter(l=>!l.ok).length;
-  if(noOk)miss.push(`la confirmation de ${noOk} pièce${noOk>1?'s':''}`);
+  if(noOk)miss.push(`la validation de ${noOk} pièce${noOk>1?'s':''}`);
   (n.reglements||[]).forEach((r,i)=>{
     if(!r.date)miss.push(`la date du règlement ${i+1}`);
     if(!(num(r.montant)>0))miss.push(`le montant du règlement ${i+1}`);
@@ -2062,7 +2188,12 @@ async function openNote(id){
   if((S.dirty||S.pjFiles.size)&&!confirm('Des modifications ne sont pas enregistrées. Ouvrir cette note quand même ?'))return;
   const n=S.items[id];if(!n)return;
   S.cur=JSON.parse(JSON.stringify(n));delete S.cur.totaux;delete S.cur.pdf;delete S.cur.statut;delete S.cur.regle;delete S.cur.reste;
-  S.cur.lignes=(S.cur.lignes||[]).map(l=>normLine({...l,id:l.id||uid('l')}));
+  const seen=new Set();
+  S.cur.lignes=(S.cur.lignes||[]).map(l=>{
+    const x=normLine({...l,id:l.id||uid('l')});
+    if(x.pj!=null){if(seen.has(x.pj))x.pj=null;else seen.add(x.pj);}
+    return x;
+  });
   migrateNote(S.cur);
   S.dirty=false;S.periodTouched=true;S.jobs=[];S.pjFiles=new Map();S.stored=null;
   if(vOpen())closeViewer();
@@ -2159,11 +2290,11 @@ function bindHist(){
    ========================================================= */
 function renderSettings(){
   $('#lsSoc').innerHTML=S.societes.map(s=>`<span class="tag ro">${s.logo&&LOGOS[s.logo]?`<img src="${LOGOS[s.logo]}" alt="">`:''}${esc(s.nom)}</span>`).join('')||'<span class="note">Aucune société trouvée.</span>';
-  const own=(arr,key)=>arr.map((x,i)=>{const l=typeof x==='string'?x:x.label;return`<span class="tag">${esc(l)}<button data-rm="${key}" data-i="${i}" aria-label="Retirer ${esc(l)}">✕</button></span>`;}).join('');
+  const own=(arr,key)=>arr.map((x,i)=>{const l=typeof x==='string'?x:x.label;return`<span class="tag">${esc(l)}<button data-rm="${key}" data-i="${i}" aria-label="Retirer ${esc(l)}" title="Retirer">${SVG_X}</button></span>`;}).join('');
   $('#lsEquipe').innerHTML=own(S.config.equipe||[],'equipe')||'<span class="note">Aucun membre pour l\'instant.</span>';
   const ownArt=new Set((S.config.artistes||[]).map(x=>normKey(typeof x==='string'?x:x.label)));
   $('#lsArt').innerHTML=own(S.config.artistes||[],'artistes')+S.notesArtistes.filter(a=>!ownArt.has(normKey(a.prenom+' '+a.nom))).map(a=>`<span class="tag ro">${esc(a.prenom+' '+a.nom)}${a.scene?' « '+esc(a.scene)+' »':''}</span>`).join('');
-  $('#typesBody').innerHTML=S.config.types.map((t,i)=>`<tr data-i="${i}"><td><input type="text" data-t="l" value="${esc(t.l)}" aria-label="Libellé"></td><td style="width:120px"><input type="text" data-t="c" value="${esc(t.c)}" aria-label="Compte"></td><td><button class="ico" data-t-del="${i}" title="Retirer ce type">✕</button></td></tr>`).join('');
+  $('#typesBody').innerHTML=S.config.types.map((t,i)=>`<tr data-i="${i}"><td><input type="text" data-t="l" value="${esc(t.l)}" aria-label="Libellé"></td><td style="width:120px"><input type="text" data-t="c" value="${esc(t.c)}" aria-label="Compte"></td><td><button class="ico danger" data-t-del="${i}" title="Retirer ce type" aria-label="Retirer ce type">${SVG_X}</button></td></tr>`).join('');
   $('#cTva').value=S.config.compteTva;$('#cTtc').value=S.config.compteTtc;
   $('#fxBody').innerHTML=DEVISES.map(d=>`<tr><td style="white-space:nowrap">${esc(d.c)} · ${esc(d.n)}</td>
     <td style="width:130px"><input type="text" inputmode="decimal" data-fx="${esc(d.c)}" value="${fmtFx(d.fixe?d.fx:fxDefaut(d.c))}" ${d.fixe?'readonly':''} aria-label="1 € en ${esc(d.c)}"></td></tr>`).join('');
@@ -2219,7 +2350,7 @@ function renderAll(){stateToForm();renderLines();renderHist();renderSettings();}
   initStatic();
   await loadAll();
   S.cur=blankNote();
-  bindForm();bindLines();bindPays();bindViewer();bindDrop();bindHist();bindSettings();
+  bindForm();bindLines();bindPays();bindViewer();bindCombo();bindDrop();bindHist();bindSettings();
   $$('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
   $('#btnSave').addEventListener('click',()=>saveNote());
   $('#btnNew').addEventListener('click',()=>newNote());
