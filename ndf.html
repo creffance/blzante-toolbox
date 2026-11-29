@@ -99,7 +99,16 @@ table.lines{width:100%;border-collapse:collapse;min-width:1120px}
 .lines td{padding:5px 4px;border-bottom:1px solid var(--border2);vertical-align:middle}
 .lines td.n{font-family:'Syne Mono',monospace;font-size:0.72rem;color:var(--dim);text-align:center;width:44px;line-height:1.2}
 .lines td.n b{display:block;color:var(--accent);font-weight:400}
+.lines tr.tocheck td:first-child{box-shadow:inset 3px 0 0 var(--red)}
 .lines tr.chk td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.lines tr.okline td:first-child{box-shadow:inset 3px 0 0 var(--green)}
+.lines td.dev{white-space:nowrap}
+.lines td.dev select{width:100%}
+.lines input.fx{margin-top:3px;font-family:'Syne Mono',monospace;font-size:0.7rem;text-align:right;padding:4px 6px}
+.lines .notva{display:block;font-size:0.72rem;color:var(--muted);padding:7px 8px}
+.lines .notva.r{text-align:right}
+.lines .eur{display:block;text-align:right;padding-right:8px;font-family:'Syne Mono',monospace;font-size:0.65rem;color:var(--muted)}
+.ico.on{color:var(--green);border-color:rgba(74,222,128,.35)}
 .lines input,.lines select{padding:7px 8px;font-size:0.8rem;background:transparent;border-color:transparent}
 .lines input:hover,.lines select:hover{border-color:var(--border)}
 .lines input:focus,.lines select:focus{border-color:#555;background:var(--bg)}
@@ -113,7 +122,7 @@ table.lines{width:100%;border-collapse:collapse;min-width:1120px}
 .ratebtn{width:100%;background:var(--accent-bg);border:1px solid rgba(232,197,71,.35);color:var(--accent);padding:7px 8px;font-size:0.76rem;cursor:pointer;text-align:left}
 .lines tfoot td{border-bottom:0;border-top:1px solid var(--border);padding:12px 12px;font-weight:700}
 .lines tfoot td.r{font-family:'Syne Mono',monospace;font-size:0.9rem}
-.acts{white-space:nowrap;width:96px;text-align:right}
+.acts{white-space:nowrap;width:124px;text-align:right}
 .ico{background:none;border:1px solid transparent;color:var(--muted);width:28px;height:28px;cursor:pointer;font-size:0.85rem}
 .ico:hover{border-color:var(--border);color:#fff}
 .ico.has{color:var(--accent)}
@@ -122,6 +131,15 @@ table.lines{width:100%;border-collapse:collapse;min-width:1120px}
 .legend{font-size:0.72rem;color:var(--muted);margin-top:10px}
 .legend i{display:inline-block;width:3px;height:11px;background:var(--accent);vertical-align:-1px;margin-right:6px}
 
+table.pays{width:100%;border-collapse:collapse;margin-bottom:12px}
+.pays td{padding:4px 6px 4px 0;vertical-align:middle}
+.pays td.lastc{width:34px;padding-right:0}
+.pays input.amt{text-align:right;font-family:'Syne Mono',monospace}
+.pays .empty{padding:14px 0;text-align:left}
+.paystate{font-size:0.8rem;color:var(--muted);margin-top:12px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.paystate b{font-family:'Syne Mono',monospace;color:var(--text)}
+.paystate .rest b{color:var(--accent)}
+.pill.part{background:rgba(96,165,250,.1);color:#7cb0ff}
 .bottom{display:grid;grid-template-columns:1fr 320px;gap:16px;align-items:start}
 .ventil{width:100%;border-collapse:collapse;font-size:0.8rem}
 .ventil td{padding:7px 0;border-bottom:1px solid var(--border2)}
@@ -238,34 +256,19 @@ table.types{width:100%;border-collapse:collapse;margin-bottom:10px}
           <label for="fNom">Nom <span class="req">*</span></label>
           <input type="text" id="fNom" autocomplete="off">
         </div>
-        <div class="f c2">
+        <div class="f c3">
           <label for="fMois">Mois <span class="req">*</span></label>
           <select id="fMois"></select>
         </div>
-        <div class="f c2">
+        <div class="f c3">
           <label for="fAnnee">Année <span class="req">*</span></label>
           <input type="number" id="fAnnee" min="2000" max="2100">
         </div>
-        <div class="f c2">
-          <label>Statut</label>
-          <div class="seg status" id="segStatus">
-            <button type="button" data-v="0" class="on">À régler</button>
-            <button type="button" data-v="1">Réglée</button>
-          </div>
-        </div>
 
-        <div class="f c6">
+        <div class="f c12">
           <label for="fObjet">Objet de la note <span class="req">*</span></label>
           <input type="text" id="fObjet" list="dlObjet" placeholder="Ex. Remboursement frais de voyage" autocomplete="off">
           <datalist id="dlObjet"></datalist>
-        </div>
-        <div class="f c3 paid">
-          <label for="fDateRemb">Remboursée le <span class="req">*</span></label>
-          <input type="date" id="fDateRemb">
-        </div>
-        <div class="f c3 paid">
-          <label for="fMethode">Méthode <span class="req">*</span></label>
-          <select id="fMethode"></select>
         </div>
       </div>
     </div>
@@ -283,18 +286,32 @@ table.types{width:100%;border-collapse:collapse;margin-bottom:10px}
       <div class="tbl-wrap">
         <table class="lines">
           <thead><tr>
-            <th title="Numéro de ligne et pièce jointe">N° / PJ</th><th style="width:128px">Date</th><th style="width:160px">Fournisseur</th><th>Objet</th>
-            <th style="width:160px">Type de frais</th><th style="width:118px">Taux TVA</th><th class="r" style="width:92px">HT</th><th class="r" style="width:84px">TVA</th><th class="r" style="width:96px">TTC</th><th></th>
+            <th title="Numéro de ligne et pièce jointe">N° / PJ</th><th style="width:124px">Date</th><th style="width:150px">Fournisseur</th><th>Objet</th>
+            <th style="width:170px">Précision <span style="color:var(--accent)">*</span></th>
+            <th style="width:150px">Type de frais</th><th style="width:116px">Devise</th><th style="width:112px">Taux TVA</th>
+            <th class="r" style="width:92px">HT</th><th class="r" style="width:84px">TVA</th><th class="r" style="width:100px">TTC</th><th></th>
           </tr></thead>
           <tbody id="linesBody"></tbody>
           <tfoot><tr>
-            <td></td><td colspan="5"><button class="btn sm ghost" id="addLine" type="button">+ Ajouter une ligne</button> <button class="btn sm ghost" id="sortLines" type="button">Trier par date</button></td>
+            <td></td><td colspan="7"><button class="btn sm ghost" id="addLine" type="button">+ Ajouter une ligne</button> <button class="btn sm ghost" id="sortLines" type="button">Trier par date</button> <button class="btn sm ghost" id="okAll" type="button">Tout confirmer</button></td>
             <td class="r" id="tHT">0,00</td><td class="r" id="tTVA">0,00</td><td class="r" id="tTTC">0,00</td><td></td>
           </tr></tfoot>
         </table>
       </div>
-      <p class="legend" id="legend"><i></i>Ligne lue avec un doute : vérifie les montants et le taux avant d'enregistrer. Pour une facture à plusieurs taux, choisis « Plusieurs taux… ».</p>
+      <p class="legend" id="legend"></p>
+      <datalist id="dlPrecision"></datalist>
       <input type="file" id="attachIn" accept=".pdf,image/jpeg,image/png,image/webp" hidden>
+    </div>
+
+    <div class="panel">
+      <h2>Règlements <span id="payPill"></span></h2>
+      <p class="sub">Un ou plusieurs remboursements, avec leur date et leur méthode. Le statut de la note en découle.</p>
+      <table class="pays"><tbody id="paysBody"></tbody></table>
+      <div class="add-row">
+        <button class="btn sm ghost" id="addPay" type="button">+ Ajouter un règlement</button>
+        <button class="btn sm ghost" id="payRest" type="button">Régler le solde aujourd'hui</button>
+      </div>
+      <div class="paystate" id="payState"></div>
     </div>
 
     <div class="bottom">
@@ -331,7 +348,7 @@ table.types{width:100%;border-collapse:collapse;margin-bottom:10px}
       <div class="hist-top">
         <input type="text" id="hSearch" placeholder="Rechercher une personne, un objet…">
         <select id="hSoc"><option value="">Toutes les sociétés</option></select>
-        <select id="hStat"><option value="">Tous les statuts</option><option value="0">À régler</option><option value="1">Réglées</option></select>
+        <select id="hStat"><option value="">Tous les statuts</option><option value="wait">À régler</option><option value="part">Partiellement réglées</option><option value="ok">Réglées</option></select>
         <select id="hYear"><option value="">Toutes les années</option></select>
         <div class="due">Reste à rembourser<b id="dueAmt">0,00 €</b></div>
       </div>
@@ -363,6 +380,12 @@ table.types{width:100%;border-collapse:collapse;margin-bottom:10px}
         <p class="sub">Les fiches en pointillés viennent de Notes NDA / NDD. Ajoute ici les artistes qui n'y ont pas de fiche ; les personnes saisies dans une note sont aussi mémorisées.</p>
         <div class="list-edit" id="lsArt"></div>
         <div class="add-row"><input type="text" id="addArt" placeholder="Ex. Sébastien Rousselet"><button class="btn" data-add="artistes" data-src="addArt" type="button">Ajouter</button></div>
+      </div>
+      <div class="panel">
+        <h2>Devises et taux de change</h2>
+        <p class="sub">Combien d'unités pour 1 €. Le franc CFA est à parité fixe avec l'euro et n'est pas modifiable. Les autres taux servent de valeur par défaut : chaque ligne reste ajustable.</p>
+        <table class="types"><tbody id="fxBody"></tbody></table>
+        <div class="add-row"><button class="btn" id="saveFx" type="button">Enregistrer les taux</button></div>
       </div>
       <div class="panel">
         <h2>Types de frais et comptes</h2>
@@ -628,7 +651,16 @@ function parseInvoice(raw,fileName,typeKeys){
   const full=N.join('\n');
   const fn=parseFileName(fileName);
   const hasEur=/€|\beur\b|euros?/.test(full);
-  if(!hasEur){if(/\busd\b|\$/.test(full))res.devise='USD';else if(/\bgbp\b|£/.test(full))res.devise='GBP';else if(/\bchf\b/.test(full))res.devise='CHF';}
+  const cfa=/\bf ?cfa\b|\bcfa\b|\bxof\b|\bxaf\b|\bfrancs? cfa\b/.test(full);
+  if(cfa)res.devise=/\bxaf\b|\bbeac\b|cameroun|douala|yaounde|libreville|gabon|brazzaville|ndjamena|bangui|malabo/.test(full)?'XAF':'XOF';
+  else if(!hasEur){
+    if(/\busd\b|\$/.test(full))res.devise='USD';
+    else if(/\bgbp\b|£/.test(full))res.devise='GBP';
+    else if(/\bchf\b/.test(full))res.devise='CHF';
+    else if(/\bmad\b|dirham/.test(full))res.devise='MAD';
+    else if(/\btnd\b|dinar/.test(full))res.devise='TND';
+    else if(/\bcad\b/.test(full))res.devise='CAD';
+  }
   if(fn&&fn.devise!=='EUR')res.devise=fn.devise;
 
   res.date=(fn&&fn.date)||findDate(N);
@@ -766,6 +798,19 @@ const LOGOS={
    ========================================================= */
 const MOIS=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
 const METHODES=['Virement','Chèque','Espèces','Carte bancaire','Autre'];
+const PRECISIONS=['Session studio','Séminaire','Rendez-vous','Réunion équipe','Tournage clip','Concert','Showcase','Résidence','Répétition','Promo / radio','Tournée','Déplacement bureau','Salon / festival'];
+const DEVISES=[
+  {c:'EUR',n:'Euro',fx:1,fixe:true},
+  {c:'XOF',n:'Franc CFA · BCEAO',fx:655.957,fixe:true},
+  {c:'XAF',n:'Franc CFA · BEAC',fx:655.957,fixe:true},
+  {c:'MAD',n:'Dirham marocain',fx:10.8},
+  {c:'TND',n:'Dinar tunisien',fx:3.4},
+  {c:'USD',n:'Dollar US',fx:1.08},
+  {c:'GBP',n:'Livre sterling',fx:0.85},
+  {c:'CHF',n:'Franc suisse',fx:0.94},
+  {c:'CAD',n:'Dollar canadien',fx:1.47}
+];
+const FX_DEFAUT=DEVISES.reduce((o,d)=>(o[d.c]=d.fx,o),{});
 const OBJETS=['Remboursement frais de restaurant','Remboursement frais de voyage','Remboursement frais de taxi / VTC',"Remboursement frais d'hébergement",'Transports backline','Frais de déplacement tournée','Achat petit matériel','Frais divers'];
 const DEFAULT_TYPES=[
   {k:'telephone',l:'Poste / Téléphone',c:'6260000'},
@@ -792,7 +837,7 @@ const CHUNK=4*1024*1024;
    ========================================================= */
 const S={
   online:false,user:null,
-  config:{equipe:[],artistes:[],types:DEFAULT_TYPES.map(t=>({...t})),compteTva:'4456600',compteTtc:'4550000'},
+  config:{equipe:[],artistes:[],types:DEFAULT_TYPES.map(t=>({...t})),compteTva:'4456600',compteTtc:'4550000',fx:{...FX_DEFAUT}},
   societes:[],notesArtistes:[],
   items:{},
   cur:null,dirty:false,periodTouched:false,
@@ -825,14 +870,36 @@ function busy(txt){const b=$('#busy');if(txt){$('#busyTxt').textContent=txt;b.cl
 function splitName(full){const p=String(full||'').trim().split(/\s+/);if(p.length<2)return{prenom:p[0]||'',nom:''};return{prenom:p[0],nom:p.slice(1).join(' ')};}
 function typeOf(k){return S.config.types.find(t=>t.k===k)||{k,l:k||'—',c:''};}
 function socById(id){return S.societes.find(s=>s.id===id);}
+function devInfo(c){return DEVISES.find(d=>d.c===c)||{c:c||'EUR',n:c||'EUR',fx:1};}
+function fxDefaut(c){const d=devInfo(c);return d.fixe?d.fx:num((S.config.fx||{})[c])||d.fx||1;}
+function fxOf(l){const f=num(l&&l.fx);return f>0?f:1;}
+function fmtFx(v){const n=num(v);return(Math.round(n*1000)/1000).toString().replace('.',',');}
+const SANS_CENT=['XOF','XAF','XPF','JPY','KRW'];
+const SANS_TVA=['XOF','XAF'];          // franc CFA : pas de TVA récupérable
+function noTvaDev(c){return SANS_TVA.includes((c||'EUR').toUpperCase());}
+function stripTva(l){
+  const ttc=r2((l.taux||[]).reduce((a,r)=>a+num(r.ttc),0));
+  l.taux=[{t:0,ht:ttc,tva:0,ttc:ttc}];l.open=false;
+}
+function fmtMontant(v,c){
+  if(c&&c!=='EUR'&&SANS_CENT.includes(c))return String(Math.round(num(v))).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+  return fmtNum(v);
+}
+function fmtDev(v,c){return fmtMontant(v,c)+(c&&c!=='EUR'?' '+c:' €');}
 function fmtSize(b){return b>1048576?(b/1048576).toFixed(1).replace('.',',')+' Mo':Math.max(1,Math.round(b/1024))+' Ko';}
 function u8ToB64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s);}
 function b64ToU8(b){const s=atob(b);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}
 
 /* ---------- Lignes & taux de TVA ---------- */
 function recomputeLine(l){
-  const s=l.taux.reduce((a,r)=>({ht:a.ht+num(r.ht),tva:a.tva+num(r.tva),ttc:a.ttc+num(r.ttc)}),{ht:0,tva:0,ttc:0});
-  l.ht=r2(s.ht);l.tva=r2(s.tva);l.ttc=r2(s.ttc);
+  const f=fxOf(l);
+  let ht=0,tva=0,ttc=0,htE=0,tvaE=0,ttcE=0;
+  l.taux.forEach(r=>{
+    ht+=num(r.ht);tva+=num(r.tva);ttc+=num(r.ttc);
+    htE+=r2(num(r.ht)/f);tvaE+=r2(num(r.tva)/f);ttcE+=r2(num(r.ttc)/f);
+  });
+  l.ht=r2(ht);l.tva=r2(tva);l.ttc=r2(ttc);
+  l.htE=r2(htE);l.tvaE=r2(tvaE);l.ttcE=r2(ttcE);
 }
 function applyEdit(r,k,val){
   if(k==='t'){
@@ -853,20 +920,42 @@ function normLine(l){
     l.taux=[{t:guessRate(ht,tva),ht:r2(ht||ttc-tva),tva:r2(tva),ttc:r2(ttc)}];
   }
   l.taux=l.taux.map(r=>({t:num(r.t),ht:r2(r.ht),tva:r2(r.tva),ttc:r2(r.ttc)}));
+  l.pj=l.pj||null;
+  l.devise=(l.devise||'EUR').toUpperCase();
+  if(!(num(l.fx)>0))l.fx=fxDefaut(l.devise);
+  if(noTvaDev(l.devise))stripTva(l);
+  l.precision=l.precision||'';
+  l.ok=!!l.ok;
   recomputeLine(l);
-  l.pj=l.pj||null;l.devise=l.devise||'EUR';
   return l;
 }
-function blankLine(){return{id:uid('l'),pj:null,date:'',fournisseur:'',objet:'',type:S.config.types[0].k,devise:'EUR',check:false,open:false,taux:[{t:20,ht:0,tva:0,ttc:0}],ht:0,tva:0,ttc:0};}
+function blankLine(){return{id:uid('l'),pj:null,date:'',fournisseur:'',objet:'',precision:'',type:S.config.types[0].k,devise:'EUR',fx:1,ok:false,check:false,open:false,taux:[{t:20,ht:0,tva:0,ttc:0}],ht:0,tva:0,ttc:0,htE:0,tvaE:0,ttcE:0};}
 function rateLabel(l){return l.taux.map(r=>fmtRate(r.t)).join(' + ');}
 
 function blankNote(){
   const d=new Date();
   return{id:null,createdAt:null,updatedAt:null,createdBy:'',societeId:(S.societes.find(s=>/ante/i.test(s.nom))||S.societes[0]||{}).id||'',
     societe:'',societeSnap:null,personType:'artiste',prenom:'',nom:'',
-    mois:d.getMonth()+1,annee:d.getFullYear(),objet:'',reglee:false,dateRemb:'',methode:'Virement',lignes:[]};
+    mois:d.getMonth()+1,annee:d.getFullYear(),objet:'',reglements:[],lignes:[]};
 }
-function totals(n){return(n.lignes||[]).reduce((a,l)=>({ht:a.ht+num(l.ht),tva:a.tva+num(l.tva),ttc:a.ttc+num(l.ttc)}),{ht:0,tva:0,ttc:0});}
+function totals(n){return(n.lignes||[]).reduce((a,l)=>({ht:a.ht+num(l.htE!=null?l.htE:l.ht),tva:a.tva+num(l.tvaE!=null?l.tvaE:l.tva),ttc:a.ttc+num(l.ttcE!=null?l.ttcE:l.ttc)}),{ht:0,tva:0,ttc:0});}
+function totalOf(n){return n.totaux?num(n.totaux.ttc):r2(totals(n).ttc);}
+function paidOf(n){return r2((n.reglements||[]).reduce((s,r)=>s+num(r.montant),0));}
+function restOf(n){return r2(totalOf(n)-paidOf(n));}
+function statusOf(n){
+  const t=totalOf(n),p=paidOf(n);
+  if(p>0.004&&p>=t-0.004)return{k:'ok',cls:'ok',label:'Réglée'};
+  if(p>0.004)return{k:'part',cls:'part',label:'Partiellement réglée'};
+  return{k:'wait',cls:'wait',label:'À régler'};
+}
+function migrateNote(n){
+  if(!Array.isArray(n.reglements)){
+    n.reglements=n.reglee?[{id:uid('p'),date:n.dateRemb||todayISO(),methode:n.methode||'Virement',montant:totalOf(n)}]:[];
+  }
+  n.reglements=n.reglements.map(r=>({id:r.id||uid('p'),date:r.date||'',methode:r.methode||'Virement',montant:r2(num(r.montant))}));
+  delete n.reglee;delete n.dateRemb;delete n.methode;
+  return n;
+}
 function refOf(n){return`NDF-${n.annee}${pad(n.mois)}-${slug(n.nom).toUpperCase().replace(/_/g,'').slice(0,12)||'X'}`;}
 function fileNameOf(n){
   const d=n.createdAt?new Date(n.createdAt):new Date();
@@ -887,7 +976,7 @@ async function loadAll(){
     const[rc,ri]=await Promise.all([dbFetch('/ndf/config.json'),dbFetch('/ndf/items.json')]);
     if(!rc.ok||!ri.ok)throw new Error('db');
     const c=await rc.json();const it=await ri.json();
-    if(c)S.config={...S.config,...c,types:(c.types&&c.types.length)?c.types:S.config.types};
+    if(c)S.config={...S.config,...c,types:(c.types&&c.types.length)?c.types:S.config.types,fx:{...FX_DEFAUT,...(c.fx||{})}};
     S.items=it||{};
     S.online=true;saveCache();
   }catch(e){S.online=false;}
@@ -964,7 +1053,7 @@ function fillLists(){
    ========================================================= */
 function initStatic(){
   $('#fMois').innerHTML=MOIS.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('');
-  $('#fMethode').innerHTML=METHODES.map(m=>`<option>${m}</option>`).join('');
+  $('#dlPrecision').innerHTML=PRECISIONS.map(p=>`<option value="${esc(p)}">`).join('');
 }
 function formToState(){
   const n=S.cur;
@@ -976,8 +1065,6 @@ function formToState(){
   n.mois=+$('#fMois').value;
   n.annee=+$('#fAnnee').value||new Date().getFullYear();
   n.objet=$('#fObjet').value.trim();
-  n.dateRemb=$('#fDateRemb').value;
-  n.methode=$('#fMethode').value;
 }
 function stateToForm(){
   const n=S.cur;
@@ -987,12 +1074,9 @@ function stateToForm(){
   $('#fMois').value=n.mois;
   $('#fAnnee').value=n.annee;
   $('#fObjet').value=n.objet||'';
-  $('#fDateRemb').value=n.dateRemb||'';
-  $('#fMethode').value=n.methode||'Virement';
   $('#fPerson').value='';
   $$('#segType button').forEach(b=>b.classList.toggle('on',b.dataset.v===n.personType));
-  $$('#segStatus button').forEach(b=>b.classList.toggle('on',b.dataset.v===(n.reglee?'1':'0')));
-  $$('.paid').forEach(e=>e.classList.toggle('hide',!n.reglee));
+  renderPays();
   $('#btnDelete').classList.toggle('hide',!n.id);
   $('#editTitle').textContent=n.id?'Modifier la note':'Informations de la note';
   $('#editSub').textContent=n.id?`${refOf(n)} · enregistrée le ${fmtDate((n.updatedAt||'').slice(0,10))}`:'Qui est remboursé, pour quelle période et comment.';
@@ -1001,8 +1085,8 @@ function stateToForm(){
 }
 function markDirty(){S.dirty=true;renderPdfState();}
 function bindForm(){
-  ['#fPrenom','#fNom','#fObjet','#fDateRemb','#fAnnee'].forEach(s=>$(s).addEventListener('input',()=>{formToState();markDirty();}));
-  ['#fSoc','#fMethode'].forEach(s=>$(s).addEventListener('change',()=>{formToState();markDirty();}));
+  ['#fPrenom','#fNom','#fObjet','#fAnnee'].forEach(s=>$(s).addEventListener('input',()=>{formToState();markDirty();}));
+  $('#fSoc').addEventListener('change',()=>{formToState();markDirty();});
   $('#fMois').addEventListener('change',()=>{formToState();S.periodTouched=true;markDirty();});
   $('#fAnnee').addEventListener('input',()=>{S.periodTouched=true;});
   $('#fPerson').addEventListener('change',e=>{
@@ -1015,12 +1099,64 @@ function bindForm(){
     $$('#segType button').forEach(x=>x.classList.toggle('on',x===b));
     $('#fPerson').value='';fillLists();
   });
-  $('#segStatus').addEventListener('click',e=>{
-    const b=e.target.closest('button');if(!b)return;S.cur.reglee=b.dataset.v==='1';markDirty();
-    $$('#segStatus button').forEach(x=>x.classList.toggle('on',x===b));
-    $$('.paid').forEach(x=>x.classList.toggle('hide',!S.cur.reglee));
-    if(S.cur.reglee&&!$('#fDateRemb').value){$('#fDateRemb').value=todayISO();formToState();}
+}
+
+/* =========================================================
+   Règlements
+   ========================================================= */
+function renderPays(){
+  const n=S.cur;if(!n)return;
+  const L=n.reglements||[];
+  const st=statusOf(n),rest=restOf(n),paid=paidOf(n),tot=totalOf(n);
+  $('#payPill').innerHTML=`<span class="pill ${st.cls}" style="margin-left:8px;vertical-align:2px">${st.label}</span>`;
+  $('#paysBody').innerHTML=L.length?L.map((r,i)=>`<tr data-i="${i}">
+      <td style="width:160px"><input type="date" data-p="date" value="${esc(r.date)}"></td>
+      <td style="width:190px"><select data-p="methode">${METHODES.map(m=>`<option ${m===r.methode?'selected':''}>${m}</option>`).join('')}</select></td>
+      <td></td>
+      <td style="width:130px"><input type="text" inputmode="decimal" class="amt" data-p="montant" value="${inAmt(r.montant)}"></td>
+      <td class="lastc"><button type="button" class="ico" data-p-del="${i}" title="Retirer ce règlement">✕</button></td>
+    </tr>`).join(''):`<tr><td colspan="5" class="empty" style="color:var(--muted);font-size:0.85rem">Aucun règlement pour l'instant : la note est à régler.</td></tr>`;
+  $('#payState').innerHTML=`<span>Total de la note <b>${fmtEUR(tot)}</b></span><span>Déjà réglé <b>${fmtEUR(paid)}</b></span>`
+    +(rest>0.004?`<span class="rest">Reste à régler <b>${fmtEUR(rest)}</b></span>`:(rest<-0.004?`<span class="rest">Trop-perçu <b>${fmtEUR(-rest)}</b></span>`:'<span class="rest">Solde réglé</span>'));
+  $('#payRest').classList.toggle('hide',rest<=0.004);
+}
+function bindPays(){
+  const body=$('#paysBody');
+  body.addEventListener('input',e=>{
+    const tr=e.target.closest('tr[data-i]');const k=e.target.dataset.p;if(!tr||!k)return;
+    const r=S.cur.reglements[+tr.dataset.i];if(!r)return;
+    r[k]=k==='montant'?r2(num(e.target.value)):e.target.value;
+    markDirty();renderPays2(e.target);
   });
+  body.addEventListener('change',e=>{
+    const tr=e.target.closest('tr[data-i]');const k=e.target.dataset.p;if(!tr||!k)return;
+    const r=S.cur.reglements[+tr.dataset.i];if(!r)return;
+    if(k==='montant'){r.montant=r2(num(e.target.value));e.target.value=inAmt(r.montant);}
+    else r[k]=e.target.value;
+    markDirty();renderPays2(e.target);
+  });
+  body.addEventListener('click',e=>{
+    const b=e.target.closest('[data-p-del]');if(!b)return;
+    S.cur.reglements.splice(+b.dataset.pDel,1);markDirty();renderPays();
+  });
+  $('#addPay').addEventListener('click',()=>{
+    const rest=restOf(S.cur);
+    S.cur.reglements=[...(S.cur.reglements||[]),{id:uid('p'),date:todayISO(),methode:'Virement',montant:rest>0.004?rest:0}];
+    markDirty();renderPays();
+  });
+  $('#payRest').addEventListener('click',()=>{
+    const rest=restOf(S.cur);if(rest<=0.004)return;
+    S.cur.reglements=[...(S.cur.reglements||[]),{id:uid('p'),date:todayISO(),methode:'Virement',montant:rest}];
+    markDirty();renderPays();toast('Solde réglé aujourd\'hui par virement');
+  });
+}
+/* met à jour les totaux sans reconstruire la ligne en cours de saisie */
+function renderPays2(except){
+  const n=S.cur;const st=statusOf(n),rest=restOf(n);
+  $('#payPill').innerHTML=`<span class="pill ${st.cls}" style="margin-left:8px;vertical-align:2px">${st.label}</span>`;
+  $('#payState').innerHTML=`<span>Total de la note <b>${fmtEUR(totalOf(n))}</b></span><span>Déjà réglé <b>${fmtEUR(paidOf(n))}</b></span>`
+    +(rest>0.004?`<span class="rest">Reste à régler <b>${fmtEUR(rest)}</b></span>`:(rest<-0.004?`<span class="rest">Trop-perçu <b>${fmtEUR(-rest)}</b></span>`:'<span class="rest">Solde réglé</span>'));
+  $('#payRest').classList.toggle('hide',rest<=0.004);
 }
 
 /* =========================================================
@@ -1031,38 +1167,56 @@ function rateOptions(sel,withMulti){
   const v=num(sel);const list=[...TAUX];if(!list.includes(v))list.push(v);
   return list.sort((a,b)=>a-b).map(t=>`<option value="${t}" ${v===t?'selected':''}>${fmtRate(t)}</option>`).join('')+(withMulti?'<option value="multi">Plusieurs taux…</option>':'');
 }
+function curOptions(sel){
+  const list=DEVISES.map(d=>d.c);if(!list.includes(sel))list.push(sel);
+  return list.map(c=>{const d=devInfo(c);return `<option value="${esc(c)}" ${c===sel?'selected':''}>${esc(c===d.n?c:c+' · '+d.n)}</option>`;}).join('');
+}
 function pjAvailable(pj){return pj!=null&&(S.pjFiles.has(pj)||(S.stored&&S.cur&&S.stored.id===S.cur.id&&(S.stored.meta.annexes||[]).some(a=>a.pj===pj)));}
 function renderLines(flashIds){
   const body=$('#linesBody');const L=S.cur.lignes;
-  $('#legend').classList.toggle('hide',!L.some(l=>l.check));
-  if(!L.length){body.innerHTML=`<tr><td colspan="10" class="empty">Aucune ligne pour l'instant. Importe des factures ou ajoute une ligne à la main.</td></tr>`;renderTotals();return;}
+  const todo=L.filter(l=>!l.ok).length;
+  const leg=$('#legend');
+  if(!L.length)leg.classList.add('hide');
+  else{
+    leg.classList.remove('hide');
+    leg.innerHTML=todo
+      ?`<i></i>${todo} ligne${todo>1?'s':''} à confirmer : complète la précision, vérifie les montants, puis clique ✓ sur chaque ligne (ou « Tout confirmer »).`
+      :'Toutes les lignes sont confirmées.';
+  }
+  if(!L.length){body.innerHTML=`<tr><td colspan="12" class="empty">Aucune ligne pour l'instant. Importe des factures ou ajoute une ligne à la main.</td></tr>`;renderTotals();return;}
   body.innerHTML=L.map((l,i)=>{
     const multi=l.taux.length>1;
     const hasPj=pjAvailable(l.pj);
-    const cur=l.devise&&l.devise.toUpperCase()!=='EUR'?`<span class="cur" title="Montants à convertir en euros">${esc(l.devise)}</span>`:'';
-    const amt=k=>`<input type="text" inputmode="decimal" class="amt" data-k="${k}" value="${inAmt(l[k])}" ${multi?'readonly tabindex="-1"':''}>`;
-    let h=`<tr data-id="${l.id}" class="${flashIds&&flashIds.includes(l.id)?'new ':''}${l.check?'chk':''}" ${l.check?'title="Lecture incertaine : à vérifier"':''}>
+    const dev=l.devise||'EUR';const foreign=dev!=='EUR';
+    const noC=foreign&&SANS_CENT.includes(dev);
+    const sansTva=noTvaDev(dev);
+    const amt=k=>`<input type="text" inputmode="decimal" class="amt" data-k="${k}" value="${noC?String(Math.round(num(l[k]))):inAmt(l[k])}" ${multi?'readonly tabindex="-1"':''}>`;
+    const cls=[flashIds&&flashIds.includes(l.id)?'new':'',l.ok?'okline':'tocheck',l.check&&!l.ok?'chk':''].filter(Boolean).join(' ');
+    let h=`<tr data-id="${l.id}" class="${cls}" ${l.check&&!l.ok?'title="Lecture incertaine : vérifie les montants"':''}>
       <td class="n">${i+1}${hasPj?`<b>PJ ${l.pj}</b>`:''}</td>
       <td><input type="date" data-k="date" value="${esc(l.date)}"></td>
       <td><input type="text" data-k="fournisseur" value="${esc(l.fournisseur)}" placeholder="Fournisseur"></td>
       <td><input type="text" data-k="objet" value="${esc(l.objet)}" placeholder="Objet"></td>
+      <td><input type="text" data-k="precision" list="dlPrecision" value="${esc(l.precision)}" placeholder="Session, séminaire, rdv…"></td>
       <td><select data-k="type">${typeOptions(l.type)}</select></td>
-      <td>${multi?`<button type="button" class="ratebtn" data-act="toggle">${esc(rateLabel(l))} ${l.open?'▴':'▾'}</button>`:`<select data-k="t">${rateOptions(l.taux[0].t,true)}</select>`}</td>
-      <td>${amt('ht')}</td><td>${amt('tva')}</td><td>${amt('ttc')}${cur}</td>
+      <td class="dev"><select data-k="devise">${curOptions(dev)}</select>${foreign?`<input type="text" inputmode="decimal" class="fx" data-k="fx" value="${fmtFx(l.fx)}" title="1 € = ${fmtFx(l.fx)} ${esc(dev)}">`:''}</td>
+      <td>${sansTva?'<span class="notva">Sans TVA</span>':multi?`<button type="button" class="ratebtn" data-act="toggle">${esc(rateLabel(l))} ${l.open?'▴':'▾'}</button>`:`<select data-k="t">${rateOptions(l.taux[0].t,true)}</select>`}</td>
+      <td>${amt('ht')}</td><td>${sansTva?'<span class="notva r">—</span>':amt('tva')}</td><td>${amt('ttc')}${foreign?`<span class="eur">= ${fmtEUR(l.ttcE)}</span>`:''}</td>
       <td class="acts">
+        <button type="button" class="ico ${l.ok?'on':''}" data-act="ok" title="${l.ok?'Ligne confirmée — cliquer pour la rouvrir':'Confirmer les informations de cette pièce'}">✓</button>
         <button type="button" class="ico ${hasPj?'has':''}" data-act="${hasPj?'view':'attach'}" title="${hasPj?'Voir la pièce jointe':'Joindre un justificatif'}">${hasPj?'◉':'＋'}</button>
         <button type="button" class="ico" data-act="dup" title="Dupliquer la ligne">⧉</button>
         <button type="button" class="ico" data-act="del" title="Supprimer la ligne">✕</button>
       </td></tr>`;
     if(multi&&l.open){
       h+=l.taux.map((r,ri)=>`<tr class="sub" data-lid="${l.id}" data-ri="${ri}">
-        <td></td><td colspan="4" class="sublab">Taux ${ri+1}</td>
+        <td></td><td colspan="6" class="sublab">Taux ${ri+1}${foreign?' ('+esc(dev)+')':''}</td>
         <td><select data-rk="t">${rateOptions(r.t,false)}</select></td>
         <td><input type="text" inputmode="decimal" class="amt" data-rk="ht" value="${inAmt(r.ht)}"></td>
         <td><input type="text" inputmode="decimal" class="amt" data-rk="tva" value="${inAmt(r.tva)}"></td>
         <td><input type="text" inputmode="decimal" class="amt" data-rk="ttc" value="${inAmt(r.ttc)}"></td>
         <td class="acts"><button type="button" class="ico" data-act="rdel" title="Retirer ce taux">✕</button></td></tr>`).join('')
-      +`<tr class="sub last" data-lid="${l.id}"><td></td><td colspan="4"></td><td colspan="4"><button type="button" class="btn sm ghost" data-act="radd">+ Ajouter un taux</button></td><td></td></tr>`;
+      +`<tr class="sub last" data-lid="${l.id}"><td></td><td colspan="6"></td><td colspan="4"><button type="button" class="btn sm ghost" data-act="radd">+ Ajouter un taux</button></td><td></td></tr>`;
     }
     return h;
   }).join('');
@@ -1073,13 +1227,40 @@ function rowEl(id){return $(`#linesBody tr[data-id="${id}"]`);}
 function syncRow(l,except){
   const tr=rowEl(l.id);if(!tr)return;
   ['ht','tva','ttc'].forEach(k=>{const el=tr.querySelector(`[data-k="${k}"]`);if(el&&el!==except)el.value=inAmt(l[k]);});
+  const eur=tr.querySelector('.eur');if(eur)eur.textContent='= '+fmtEUR(l.ttcE);
   const btn=tr.querySelector('.ratebtn');if(btn)btn.textContent=`${rateLabel(l)} ${l.open?'▴':'▾'}`;
   $$(`#linesBody tr.sub[data-lid="${l.id}"][data-ri]`).forEach(s=>{
     const r=l.taux[+s.dataset.ri];if(!r)return;
     ['ht','tva','ttc'].forEach(k=>{const el=s.querySelector(`[data-rk="${k}"]`);if(el&&el!==except)el.value=inAmt(r[k]);});
   });
 }
-function clearCheck(l){if(l.check){l.check=false;const tr=rowEl(l.id);if(tr){tr.classList.remove('chk');tr.removeAttribute('title');}$('#legend').classList.toggle('hide',!S.cur.lignes.some(x=>x.check));}}
+function unconfirm(l){
+  if(!l.ok)return;
+  l.ok=false;
+  const tr=rowEl(l.id);
+  if(tr){
+    tr.classList.remove('okline');tr.classList.add('tocheck');
+    const b=tr.querySelector('[data-act="ok"]');
+    if(b){b.classList.remove('on');b.title='Confirmer les informations de cette pièce';}
+  }
+  const todo=S.cur.lignes.filter(x=>!x.ok).length;
+  $('#legend').innerHTML=`<i></i>${todo} ligne${todo>1?'s':''} à confirmer : complète la précision, vérifie les montants, puis clique ✓ sur chaque ligne (ou « Tout confirmer »).`;
+}
+function clearCheck(l){if(l.check){l.check=false;const tr=rowEl(l.id);if(tr){tr.classList.remove('chk');tr.removeAttribute('title');}}}
+function setOk(l,v){
+  if(v&&!l.precision.trim()){toast('Ajoute la précision (session, séminaire, rdv…) avant de confirmer',true);return false;}
+  l.ok=!!v;if(l.ok)l.check=false;
+  const tr=rowEl(l.id);
+  if(tr){
+    tr.classList.toggle('okline',l.ok);tr.classList.toggle('tocheck',!l.ok);
+    if(l.ok)tr.classList.remove('chk');
+    const b=tr.querySelector('[data-act="ok"]');
+    if(b){b.classList.toggle('on',l.ok);b.title=l.ok?'Ligne confirmée — cliquer pour la rouvrir':'Confirmer les informations de cette pièce';}
+  }
+  const todo=S.cur.lignes.filter(x=>!x.ok).length;
+  $('#legend').innerHTML=todo?`<i></i>${todo} ligne${todo>1?'s':''} à confirmer : complète la précision, vérifie les montants, puis clique ✓ sur chaque ligne (ou « Tout confirmer »).`:'Toutes les lignes sont confirmées.';
+  return true;
+}
 function nextRate(l){return[20,10,5.5,0,2.1].find(t=>!l.taux.some(r=>r.t===t));}
 function bindLines(){
   const body=$('#linesBody');
@@ -1087,29 +1268,37 @@ function bindLines(){
     const el=e.target;const tr=el.closest('tr');if(!tr)return;
     if(el.dataset.rk){
       const l=lineById(tr.dataset.lid);const r=l&&l.taux[+tr.dataset.ri];if(!r||el.dataset.rk==='t')return;
-      applyEdit(r,el.dataset.rk,el.value);recomputeLine(l);clearCheck(l);syncRow(l,el);renderTotals();markDirty();return;
+      applyEdit(r,el.dataset.rk,el.value);recomputeLine(l);clearCheck(l);unconfirm(l);syncRow(l,el);renderTotals();markDirty();return;
     }
     const k=el.dataset.k;const l=lineById(tr.dataset.id);if(!l||!k)return;
-    clearCheck(l);markDirty();
+    clearCheck(l);unconfirm(l);markDirty();
     if(['ht','tva','ttc'].includes(k)){
       if(l.taux.length>1)return;
       applyEdit(l.taux[0],k,el.value);recomputeLine(l);syncRow(l,el);renderTotals();
-    }else if(k!=='t'&&k!=='type')l[k]=el.value;
+    }else if(k==='fx'){
+      const v=num(el.value);if(v>0){l.fx=v;el.title='1 € = '+fmtFx(v)+' '+l.devise;recomputeLine(l);syncRow(l,el);renderTotals();}
+    }else if(k!=='t'&&k!=='type'&&k!=='devise')l[k]=el.value;
   });
   body.addEventListener('change',e=>{
     const el=e.target;const tr=el.closest('tr');if(!tr)return;
     if(el.classList.contains('amt'))el.value=inAmt(num(el.value));
     if(el.dataset.rk==='t'){
       const l=lineById(tr.dataset.lid);const r=l.taux[+tr.dataset.ri];
-      applyEdit(r,'t',el.value);recomputeLine(l);syncRow(l);renderTotals();markDirty();return;
+      applyEdit(r,'t',el.value);recomputeLine(l);unconfirm(l);syncRow(l);renderTotals();markDirty();return;
     }
     const l=lineById(tr.dataset.id);if(!l)return;
-    if(el.dataset.k==='type'){l.type=el.value;markDirty();renderTotals();}
+    if(el.dataset.k==='type'){l.type=el.value;unconfirm(l);markDirty();renderTotals();}
+    if(el.dataset.k==='devise'){l.ok=false;
+      l.devise=el.value;l.fx=fxDefaut(l.devise);
+      if(noTvaDev(l.devise))stripTva(l);
+      recomputeLine(l);markDirty();renderLines();return;
+    }
+    if(el.dataset.k==='fx'){const v=num(el.value);l.fx=v>0?v:1;el.value=fmtFx(l.fx);recomputeLine(l);syncRow(l);renderTotals();markDirty();}
     if(el.dataset.k==='t'){
       if(el.value==='multi'){
         const t=nextRate(l);l.taux.push({t:t==null?0:t,ht:0,tva:0,ttc:0});l.open=true;recomputeLine(l);renderLines();
       }else{applyEdit(l.taux[0],'t',el.value);recomputeLine(l);syncRow(l);renderTotals();}
-      clearCheck(l);markDirty();
+      clearCheck(l);unconfirm(l);markDirty();
     }
   });
   body.addEventListener('click',async e=>{
@@ -1122,9 +1311,10 @@ function bindLines(){
       recomputeLine(l);markDirty();renderLines();return;
     }
     const id=tr.dataset.id;const L=S.cur.lignes;const i=L.findIndex(l=>l.id===id);const l=L[i];
+    if(act==='ok'){if(setOk(l,!l.ok))markDirty();}
     if(act==='toggle'){l.open=!l.open;renderLines();}
     if(act==='del'){L.splice(i,1);markDirty();renderLines();}
-    if(act==='dup'){const c=JSON.parse(JSON.stringify(l));c.id=uid('l');c.pj=l.pj;L.splice(i+1,0,c);markDirty();renderLines([c.id]);}
+    if(act==='dup'){const c=JSON.parse(JSON.stringify(l));c.id=uid('l');c.pj=l.pj;c.ok=false;L.splice(i+1,0,c);markDirty();renderLines([c.id]);}
     if(act==='view')viewPj(l.pj);
     if(act==='attach'){S.attachFor=id;$('#attachIn').click();}
   });
@@ -1138,6 +1328,12 @@ function bindLines(){
     const el=$(`#linesBody tr[data-id="${l.id}"] input[data-k="date"]`);if(el)el.focus();
   });
   $('#sortLines').addEventListener('click',()=>{sortLines();renderLines();});
+  $('#okAll').addEventListener('click',()=>{
+    const L=S.cur.lignes;const miss=L.filter(l=>!l.precision.trim()).length;
+    L.forEach(l=>{if(l.precision.trim()){l.ok=true;l.check=false;}});
+    markDirty();renderLines();
+    toast(miss?`${miss} ligne${miss>1?'s':''} sans précision : à compléter avant de confirmer`:'Toutes les lignes sont confirmées',!!miss);
+  });
 }
 function sortLines(){S.cur.lignes.sort((a,b)=>String(a.date||'9999').localeCompare(String(b.date||'9999')));}
 function nextPj(){
@@ -1167,19 +1363,20 @@ async function viewPj(pj){
 
 function ventilation(n){
   const m=new Map();
-  (n.lignes||[]).forEach(l=>{const t=typeOf(l.type);const cur=m.get(t.k)||{c:t.c,l:t.l,v:0};cur.v+=num(l.ht);m.set(t.k,cur);});
+  (n.lignes||[]).forEach(l=>{const t=typeOf(l.type);const cur=m.get(t.k)||{c:t.c,l:t.l,v:0};cur.v+=num(l.htE!=null?l.htE:l.ht);m.set(t.k,cur);});
   const known=S.config.types.map(t=>m.get(t.k)).filter(Boolean);
   const other=[...m.entries()].filter(([k])=>!S.config.types.find(t=>t.k===k)).map(([,v])=>v);
   return known.concat(other).filter(x=>Math.abs(x.v)>0.004);
 }
 function tvaByRate(n){
   const m=new Map();
-  (n.lignes||[]).forEach(l=>(l.taux||[]).forEach(r=>{const k=num(r.t);m.set(k,(m.get(k)||0)+num(r.tva));}));
+  (n.lignes||[]).forEach(l=>{const f=fxOf(l);(l.taux||[]).forEach(r=>{const k=num(r.t);m.set(k,(m.get(k)||0)+r2(num(r.tva)/f));});});
   return[...m.entries()].filter(([t,v])=>t>0||Math.abs(v)>0.004).sort((a,b)=>a[0]-b[0]).filter(([,v])=>Math.abs(v)>0.004);
 }
 function renderTotals(){
   const t=totals(S.cur);
   $('#tHT').textContent=fmtNum(t.ht);$('#tTVA').textContent=fmtNum(t.tva);$('#tTTC').textContent=fmtNum(t.ttc);
+  renderPays2();
   $('#bigTotal').textContent=fmtEUR(t.ttc);$('#detHT').textContent='HT '+fmtNum(t.ht);$('#detTVA').textContent='TVA '+fmtNum(t.tva);
   const v=ventilation(S.cur);const tv=tvaByRate(S.cur);
   $('#ventil').innerHTML=(v.length?v.map(x=>`<tr><td class="code">${esc(x.c)}</td><td>${esc(x.l)}</td><td class="r">${fmtNum(x.v)}</td></tr>`).join(''):`<tr><td colspan="3" style="color:var(--muted)">Rien à ventiler pour l'instant.</td></tr>`)
@@ -1261,7 +1458,10 @@ async function readInvoice(file,job){
   if(isPdf){job.step='lecture du PDF…';renderChips();text=await pdfToText(file,job);}
   else text=await ocrImage(await imageCanvas(file,2400),job);
   const r=parseInvoice(text,file.name,S.config.types.map(t=>t.k));
-  return{date:r.date,fournisseur:r.fournisseur,objet:r.objet,type:r.type,devise:r.devise,check:r.check,taux:r.taux};
+  const dev=(r.devise||'EUR').toUpperCase();
+  let taux=r.taux;
+  if(noTvaDev(dev)){const ttc=r2(taux.reduce((a,x)=>a+num(x.ttc),0));taux=[{t:0,ht:ttc,tva:0,ttc:ttc}];}
+  return{date:r.date,fournisseur:r.fournisseur,objet:r.objet,type:r.type,devise:dev,fx:fxDefaut(dev),check:r.check,taux,ok:false};
 }
 function bindDrop(){
   const d=$('#drop'),inp=$('#fileIn');
@@ -1362,23 +1562,29 @@ function buildRecap(n,pjOk){
   y+=14;
   field('Période',`${MOIS[n.mois-1]} ${n.annee}`,M,y,half);
   const yEnd=field('Objet',n.objet,M+half+6,y,half);
+  const st=statusOf(n),R=n.reglements||[],paid=paidOf(n),rest=restOf(n);
   const bx=W-M-60,by=ruleY+6,bw=60,bh=30;
-  doc.setFillColor(...(n.reglee?[231,246,236]:[253,245,218]));doc.rect(bx,by,bw,bh,'F');
-  doc.setFillColor(...(n.reglee?[34,150,85]:[196,150,20]));doc.rect(bx,by,1.4,bh,'F');
-  doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...(n.reglee?[22,110,60]:[140,105,10]));
-  doc.text(n.reglee?'Réglée':'À régler',bx+6,by+10);
+  const COL={ok:[[231,246,236],[34,150,85],[22,110,60]],part:[[233,240,252],[60,110,200],[28,70,150]],wait:[[253,245,218],[196,150,20],[140,105,10]]}[st.k];
+  doc.setFillColor(...COL[0]);doc.rect(bx,by,bw,bh,'F');
+  doc.setFillColor(...COL[1]);doc.rect(bx,by,1.4,bh,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(st.k==='part'?11:13);doc.setTextColor(...COL[2]);
+  doc.text(pdfTxt(st.label),bx+6,by+10);
   doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...INK);
-  if(n.reglee){doc.text(pdfTxt(`Remboursée le ${fmtDate(n.dateRemb)}`),bx+6,by+17.5);doc.text(pdfTxt(`Par ${String(n.methode||'').toLowerCase()}`),bx+6,by+23);}
+  if(st.k==='ok'&&R.length===1){doc.text(pdfTxt(`Remboursée le ${fmtDate(R[0].date)}`),bx+6,by+17.5);doc.text(pdfTxt(`Par ${String(R[0].methode||'').toLowerCase()}`),bx+6,by+23);}
+  else if(R.length){doc.text(pdfTxt(`${R.length} règlement${R.length>1?'s':''} · ${fmtEUR(paid)}`),bx+6,by+17.5);doc.text(pdfTxt(rest>0.004?`Reste ${fmtEUR(rest)}`:'Solde réglé'),bx+6,by+23);}
   else doc.text('En attente de remboursement',bx+6,by+17.5);
   y=Math.max(yEnd+9,by+bh+8);
 
   // Tableau des dépenses
   const body=lines.map((l,i)=>{
-    const ty=typeOf(l.type);const dev=l.devise&&l.devise!=='EUR'?' '+l.devise:'';
-    const tvaTxt=l.taux.length>1?l.taux.map(r=>`${fmtNum(r.tva)} (${fmtRate(r.t)})`).join('\n'):`${fmtNum(l.tva)} (${fmtRate(l.taux[0].t)})`;
+    const ty=typeOf(l.type);const f=fxOf(l);const foreign=(l.devise||'EUR')!=='EUR';
+    const tvaTxt=noTvaDev(l.devise)?'Sans TVA'
+      :l.taux.length>1?l.taux.map(r=>`${fmtNum(num(r.tva)/f)} (${fmtRate(r.t)})`).join('\n')
+      :`${fmtNum(l.tvaE)} (${fmtRate(l.taux[0].t)})`;
+    const extra=[l.precision?'Précision : '+l.precision:'',foreign?`Payé ${fmtDev(l.ttc,l.devise)} (1 € = ${fmtFx(l.fx)})`:''].filter(Boolean).join(' · ');
     return[String(i+1),pjOk(l.pj)?String(l.pj):'—',fmtDate(l.date),
-      {content:pdfTxt((l.fournisseur||'—')+'\n'+(l.objet||'')),sup:pdfTxt(l.fournisseur||'—')},
-      pdfTxt(ty.l+(ty.c?'\n'+ty.c:'')),fmtNum(l.ht)+dev,tvaTxt+dev,fmtNum(l.ttc)+dev];
+      {content:pdfTxt((l.fournisseur||'—')+'\n'+(l.objet||'')+(extra?'\n'+extra:'')),sup:pdfTxt(l.fournisseur||'—')},
+      pdfTxt(ty.l+(ty.c?'\n'+ty.c:'')),fmtNum(l.htE),tvaTxt,fmtNum(l.ttcE)];
   });
   doc.autoTable({
     startY:y,margin:{left:M,right:M,bottom:18},
@@ -1437,7 +1643,7 @@ function buildRecap(n,pjOk){
       if(d.section==='body'){doc.setDrawColor(...RULE);doc.setLineWidth(0.2);doc.line(d.cell.x,d.cell.y+d.cell.height,d.cell.x+d.cell.width,d.cell.y+d.cell.height);}
     }
   });
-  const vBottom=doc.lastAutoTable.finalY;
+  let vBottom=Math.max(doc.lastAutoTable.finalY,0);
   const tx=W-M-62,tw=62,th=36;
   doc.setFillColor(...INK);doc.rect(tx,vTop,tw,th,'F');
   doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(200,200,200);doc.text('Total à rembourser',tx+6,vTop+8);
@@ -1445,8 +1651,30 @@ function buildRecap(n,pjOk){
   doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(200,200,200);
   doc.text(`HT ${fmtNum(t.ht)}`,tx+6,vTop+29);doc.text(`TVA ${fmtNum(t.tva)}`,tx+tw-6,vTop+29,{align:'right'});
 
+  vBottom=Math.max(vBottom,vTop+th);
+  if(R.length){
+    let ry=vBottom+9;
+    if(ry+16+(R.length+1)*7>H-20){doc.addPage();ry=22;}
+    doc.autoTable({
+      startY:ry,margin:{left:M,right:W-M-108},tableWidth:108,
+      head:[['Règlement','Méthode','Montant']],
+      body:R.map((r,i)=>[`${i+1}. ${fmtDate(r.date)||'date à préciser'}`,pdfTxt(r.methode||''),fmtEUR(r.montant)]),
+      foot:[[rest>0.004?'Reste à régler':(rest<-0.004?'Trop-perçu':'Solde réglé'),'',fmtEUR(Math.abs(rest))]],
+      theme:'plain',
+      styles:{font:'helvetica',fontSize:8.2,textColor:INK,cellPadding:{top:2,bottom:2,left:2,right:2}},
+      headStyles:{textColor:MUT,fontStyle:'normal',fontSize:7.5},
+      footStyles:{fontStyle:'bold',fillColor:SOFT},
+      columnStyles:{0:{cellWidth:48},2:{cellWidth:26,halign:'right'}},
+      didParseCell:d=>{if(d.column.index===2)d.cell.styles.halign='right';},
+      didDrawCell:d=>{
+        if(d.section==='head'){doc.setDrawColor(...INK);doc.setLineWidth(0.3);doc.line(d.cell.x,d.cell.y+d.cell.height,d.cell.x+d.cell.width,d.cell.y+d.cell.height);}
+        if(d.section==='body'){doc.setDrawColor(...RULE);doc.setLineWidth(0.2);doc.line(d.cell.x,d.cell.y+d.cell.height,d.cell.x+d.cell.width,d.cell.y+d.cell.height);}
+      }
+    });
+    vBottom=doc.lastAutoTable.finalY;
+  }
   // Visas
-  let sy=Math.max(vBottom,vTop+th)+12;
+  let sy=vBottom+12;
   if(sy+30>H-18){doc.addPage();sy=22;}
   const sw=(W-2*M-8)/2;
   [['Signature du bénéficiaire',M],['Visa de la société',M+sw+8]].forEach(([lab,x])=>{
@@ -1474,8 +1702,60 @@ async function imageBytesForPdf(f){
     return{kind:/png/i.test(f.type)?'png':'jpg',bytes:buf};
   }
 }
-/* Construit le PDF complet. Les PJ viennent des fichiers importés pendant la session,
-   sinon du PDF déjà enregistré pour cette note (sans jamais stocker les factures à part). */
+/* Construit le PDF complet : récapitulatif + une page par justificatif,
+   chaque page portant un bandeau avec toutes les informations de la note.
+   Les PJ viennent des fichiers importés pendant la session, sinon du PDF
+   déjà enregistré pour cette note (les factures ne sont jamais stockées à part). */
+const BAND=54;          // hauteur du bandeau, en points
+const A4=[595.28,841.89];
+function fitTxt(t,font,size,max){
+  t=pdfTxt(t);
+  if(font.widthOfTextAtSize(t,size)<=max)return t;
+  while(t.length>4&&font.widthOfTextAtSize(t+'...',size)>max)t=t.slice(0,-1);
+  return t.replace(/[ ·,-]+$/,'')+'...';
+}
+function annexInfo(n,pj){
+  const soc=societeOf(n);const t=totals(n);const st=statusOf(n);const R=n.reglements||[];
+  const items=n.lignes.map((l,i)=>({l,i})).filter(x=>x.l.pj===pj);
+  const sum=r2(items.reduce((a,x)=>a+num(x.l.ttcE),0));
+  const pay=st.k==='ok'
+    ?(R.length===1?`Réglée le ${fmtDate(R[0].date)} par ${String(R[0].methode||'').toLowerCase()}`:`Réglée · ${R.length} règlements`)
+    :st.k==='part'?`Partiellement réglée · reste ${fmtEUR(restOf(n))}`:'À régler';
+  const det=items.map(x=>{
+    const l=x.l;const ty=typeOf(l.type);
+    const dev=(l.devise||'EUR')!=='EUR'?` (${fmtDev(l.ttc,l.devise)} · 1 € = ${fmtFx(l.fx)})`:'';
+    return[`Ligne ${x.i+1}`,fmtDate(l.date),l.fournisseur,l.objet,l.precision?'Précision : '+l.precision:'',
+      ty.l+(ty.c?' '+ty.c:''),fmtEUR(l.ttcE)+dev].filter(Boolean).join(' · ');
+  }).join('   |   ');
+  return[
+    `Note de frais ${refOf(n)} · ${soc.nom||''} · ${n.prenom} ${(n.nom||'').toUpperCase()} · ${MOIS[n.mois-1]} ${n.annee}`,
+    `Objet : ${n.objet||'—'} · Total de la note ${fmtEUR(t.ttc)} · ${pay}`,
+    `Pièce jointe n°${pj} · ${fmtEUR(sum)} · ${det||'non rattachée à une ligne'}`
+  ];
+}
+function drawBand(page,info,fonts,rgb,k,total){
+  const{width,height}=page.getSize();
+  page.drawRectangle({x:0,y:height-BAND,width,height:BAND,color:rgb(0.07,0.07,0.07)});
+  page.drawRectangle({x:0,y:height-BAND-1.6,width,height:1.6,color:rgb(0.91,0.77,0.28)});
+  const max=width-28-(total>1?60:0);
+  let y=height-15.5;
+  info.forEach((t,i)=>{
+    const size=i===0?8.6:7.2,font=i===0?fonts.b:fonts.r;
+    page.drawText(fitTxt(t,font,size,i===0?max:width-28),{x:14,y,size,font,color:i===0?rgb(1,1,1):rgb(0.8,0.8,0.8)});
+    y-=i===0?12.4:9.6;
+  });
+  if(total>1){
+    const t=`page ${k+1} / ${total}`;
+    page.drawText(t,{x:width-14-fonts.r.widthOfTextAtSize(t,7.2),y:height-15.5,size:7.2,font:fonts.r,color:rgb(0.91,0.77,0.28)});
+  }
+}
+function placeEmbed(page,emb,margin){
+  const m=margin||0;
+  const aw=A4[0]-2*m,ah=A4[1]-BAND-2*m;
+  const sc=Math.min(aw/emb.width,ah/emb.height,1);
+  const w=emb.width*sc,h=emb.height*sc;
+  page.drawPage(emb,{x:(A4[0]-w)/2,y:(A4[1]-BAND-h)/2,xScale:sc,yScale:sc});
+}
 async function buildPdf(n){
   const{PDFDocument,StandardFonts,rgb}=PDFLib;
   const old=S.stored&&S.stored.id===n.id&&n.id?S.stored:null;
@@ -1483,41 +1763,45 @@ async function buildPdf(n){
   const pjOk=pj=>pj!=null&&(S.pjFiles.has(pj)||oldAnn.has(pj));
   const recap=buildRecap(n,pjOk);
   const out=await PDFDocument.load(recap.bytes);
-  const font=await out.embedFont(StandardFonts.HelveticaBold);
+  const fonts={b:await out.embedFont(StandardFonts.HelveticaBold),r:await out.embedFont(StandardFonts.Helvetica)};
   const oldDoc=old&&oldAnn.size?await PDFDocument.load(old.bytes):null;
-  const ref=refOf(n);
-  const stamp=(page,label)=>{
-    const{width,height}=page.getSize();const txt=pdfTxt(label);const w=font.widthOfTextAtSize(txt,7.5)+12;
-    page.drawRectangle({x:width-w-8,y:height-22,width:w,height:14,color:rgb(0.07,0.07,0.07)});
-    page.drawText(txt,{x:width-w-2,y:height-17.5,size:7.5,font,color:rgb(0.91,0.77,0.28)});
-  };
   const pjs=[...new Set(n.lignes.map(l=>l.pj).filter(pjOk))].sort((a,b)=>a-b);
   const annexes=[];const failed=[];
   for(const pj of pjs){
     const start=out.getPageCount();
     const f=S.pjFiles.get(pj);
+    const info=annexInfo(n,pj);
     try{
-      if(f){
-        const label=`Pièce jointe n°${pj} · ${ref}`;
-        if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
-          const src=await PDFDocument.load(await f.arrayBuffer(),{ignoreEncryption:true});
-          const pages=await out.copyPages(src,src.getPageIndices());
-          pages.forEach((p,i)=>{out.addPage(p);if(i===0)stamp(p,label);});
-        }else{
-          const im=await imageBytesForPdf(f);
-          const img=im.kind==='png'?await out.embedPng(im.bytes):await out.embedJpg(im.bytes);
-          const page=out.addPage([595.28,841.89]);
-          const s=Math.min((595.28-60)/img.width,(841.89-90)/img.height,1);
-          const w=img.width*s,h=img.height*s;
-          page.drawImage(img,{x:(595.28-w)/2,y:(841.89-40-h)/2,width:w,height:h});
-          stamp(page,label);
+      if(f&&(f.type==='application/pdf'||/\.pdf$/i.test(f.name))){
+        const src=await PDFDocument.load(await f.arrayBuffer(),{ignoreEncryption:true});
+        const srcPages=src.getPages();
+        for(let i=0;i<srcPages.length;i++){
+          const emb=await out.embedPage(srcPages[i]);
+          const page=out.addPage([...A4]);
+          placeEmbed(page,emb,0);
+          drawBand(page,info,fonts,rgb,i,srcPages.length);
         }
+      }else if(f){
+        const im=await imageBytesForPdf(f);
+        const img=im.kind==='png'?await out.embedPng(im.bytes):await out.embedJpg(im.bytes);
+        const page=out.addPage([...A4]);
+        const sc=Math.min((A4[0]-36)/img.width,(A4[1]-BAND-36)/img.height,1);
+        const w=img.width*sc,h=img.height*sc;
+        page.drawImage(img,{x:(A4[0]-w)/2,y:(A4[1]-BAND-h)/2,width:w,height:h});
+        drawBand(page,info,fonts,rgb,0,1);
       }else{
         const a=oldAnn.get(pj);
-        const pages=await out.copyPages(oldDoc,Array.from({length:a.count},(_,k)=>a.start+k));
-        pages.forEach(p=>out.addPage(p));
+        for(let k=0;k<a.count;k++){
+          const sp=oldDoc.getPage(a.start+k);
+          const sz=sp.getSize();
+          const box=a.banded?{left:0,bottom:0,right:sz.width,top:Math.max(1,sz.height-BAND)}:undefined;
+          const emb=await out.embedPage(sp,box);
+          const page=out.addPage([...A4]);
+          placeEmbed(page,emb,0);
+          drawBand(page,info,fonts,rgb,k,a.count);
+        }
       }
-      annexes.push({pj,start,count:out.getPageCount()-start});
+      annexes.push({pj,start,count:out.getPageCount()-start,banded:true});
     }catch(e){console.error(e);failed.push(f?f.name:'PJ '+pj);while(out.getPageCount()>start)out.removePage(out.getPageCount()-1);}
   }
   if(failed.length)toast('Non intégré (fichier protégé ou illisible) : '+failed.join(', '),true);
@@ -1543,8 +1827,15 @@ function validate(n){
   if(!n.societeId)miss.push('société');
   if(!n.prenom||!n.nom)miss.push('prénom et nom');
   if(!n.objet)miss.push('objet');
-  if(n.reglee&&!n.dateRemb)miss.push('date de remboursement');
-  if(n.reglee&&!n.methode)miss.push('méthode');
+  const noPrec=(n.lignes||[]).filter(l=>!String(l.precision||'').trim()).length;
+  if(noPrec)miss.push(`la précision de ${noPrec} ligne${noPrec>1?'s':''}`);
+  const noOk=(n.lignes||[]).filter(l=>!l.ok).length;
+  if(noOk)miss.push(`la confirmation de ${noOk} ligne${noOk>1?'s':''}`);
+  (n.reglements||[]).forEach((r,i)=>{
+    if(!r.date)miss.push(`la date du règlement ${i+1}`);
+    if(!(num(r.montant)>0))miss.push(`le montant du règlement ${i+1}`);
+  });
+  if(paidOf(n)>r2(totals(n).ttc)+0.01)miss.push('des règlements supérieurs au total de la note');
   return miss;
 }
 function rememberPerson(n){
@@ -1557,8 +1848,12 @@ function rememberPerson(n){
 function recordOf(n){
   const t=totals(n);
   return{...n,totaux:{ht:r2(t.ht),tva:r2(t.tva),ttc:r2(t.ttc)},
-    lignes:n.lignes.map(l=>({id:l.id,pj:l.pj||null,date:l.date||'',fournisseur:l.fournisseur||'',objet:l.objet||'',type:l.type,devise:l.devise||'EUR',
-      taux:l.taux.map(r=>({t:num(r.t),ht:r2(r.ht),tva:r2(r.tva),ttc:r2(r.ttc)})),ht:l.ht,tva:l.tva,ttc:l.ttc}))};
+    statut:statusOf(n).k,regle:r2(paidOf(n)),reste:restOf(n),
+    reglements:(n.reglements||[]).map(r=>({id:r.id,date:r.date,methode:r.methode,montant:r2(num(r.montant))})),
+    lignes:n.lignes.map(l=>({id:l.id,pj:l.pj||null,date:l.date||'',fournisseur:l.fournisseur||'',objet:l.objet||'',
+      precision:l.precision||'',ok:!!l.ok,type:l.type,devise:l.devise||'EUR',fx:num(l.fx)||1,
+      taux:l.taux.map(r=>({t:num(r.t),ht:r2(r.ht),tva:r2(r.tva),ttc:r2(r.ttc)})),
+      ht:l.ht,tva:l.tva,ttc:l.ttc,htE:l.htE,tvaE:l.tvaE,ttcE:l.ttcE}))};
 }
 async function saveNote(){
   formToState();const n=S.cur;
@@ -1576,6 +1871,7 @@ async function saveNote(){
     if(pdf.bytes.length>40*1024*1024)throw new Error('PDF trop lourd ('+fmtSize(pdf.bytes.length)+'). Retire ou compresse un justificatif.');
     const rec=recordOf(n);
     rec.pdf={name:pdf.meta.name,size:pdf.meta.size,pj:pdf.meta.annexes.length};
+    delete rec.reglee;delete rec.dateRemb;delete rec.methode;
     busy('Enregistrement…');
     const r=await dbFetch(`/ndf/items/${n.id}.json`,{method:'PUT',body:JSON.stringify(rec)});
     if(!r.ok)throw new Error(r.status===401?'accès refusé par la base':'enregistrement impossible ('+r.status+')');
@@ -1617,8 +1913,9 @@ function newNote(force){
 async function openNote(id){
   if((S.dirty||S.pjFiles.size)&&!confirm('Des modifications ne sont pas enregistrées. Ouvrir cette note quand même ?'))return;
   const n=S.items[id];if(!n)return;
-  S.cur=JSON.parse(JSON.stringify(n));delete S.cur.totaux;delete S.cur.pdf;
+  S.cur=JSON.parse(JSON.stringify(n));delete S.cur.totaux;delete S.cur.pdf;delete S.cur.statut;delete S.cur.regle;delete S.cur.reste;
   S.cur.lignes=(S.cur.lignes||[]).map(l=>normLine({...l,id:l.id||uid('l')}));
+  migrateNote(S.cur);
   S.dirty=false;S.periodTouched=true;S.jobs=[];S.pjFiles=new Map();S.stored=null;
   switchTab('edit');stateToForm();renderLines();renderChips();
   window.scrollTo({top:0,behavior:'smooth'});
@@ -1654,17 +1951,18 @@ function renderHist(){
   ys.innerHTML='<option value="">Toutes les années</option>'+years.map(y=>`<option ${String(y)===curY?'selected':''}>${y}</option>`).join('');
   const list=all.filter(n=>{
     if(soc&&n.societe!==soc)return false;
-    if(st&&String(n.reglee?1:0)!==st)return false;
+    if(st&&statusOf(n).k!==st)return false;
     if(yr&&String(n.annee)!==yr)return false;
     if(q&&!normKey([n.prenom,n.nom,n.objet,n.societe,refOf(n)].join(' ')).includes(q))return false;
     return true;
   }).sort((a,b)=>(b.annee-a.annee)||(b.mois-a.mois)||String(b.updatedAt).localeCompare(String(a.updatedAt)));
-  const due=all.filter(n=>!n.reglee).reduce((s,n)=>s+num(n.totaux?n.totaux.ttc:0),0);
+  const due=all.reduce((s,n)=>s+Math.max(0,restOf(n)),0);
   $('#dueAmt').textContent=fmtEUR(due);
   if(!list.length){$('#histBody').innerHTML=`<tr><td colspan="8" class="empty">${all.length?'Aucune note ne correspond à ces filtres.':'Aucune note enregistrée. Crée la première depuis l\'onglet Nouvelle note.'}</td></tr>`;return;}
   $('#histBody').innerHTML=list.map(n=>{
     const t=n.totaux||{ttc:0};
-    const pill=n.reglee?`<span class="pill ok">Réglée<small>${fmtDate(n.dateRemb)}</small></span>`:`<span class="pill wait">À régler</span>`;
+    const st=statusOf(n);const last=(n.reglements||[])[(n.reglements||[]).length-1];
+    const pill=`<span class="pill ${st.cls}">${st.label}${st.k==='ok'&&last?`<small>${fmtDate(last.date)}</small>`:(st.k==='part'?`<small>reste ${fmtEUR(restOf(n))}</small>`:'')}</span>`;
     return`<tr data-id="${n.id}">
       <td class="per">${MOIS[n.mois-1]} ${n.annee}</td>
       <td class="who"><b>${esc(n.prenom)} ${esc((n.nom||'').toUpperCase())}</b><small>${n.personType==='equipe'?'Équipe':'Artiste'}</small></td>
@@ -1675,7 +1973,7 @@ function renderHist(){
       <td>${pill}</td>
       <td class="r" style="white-space:nowrap">
         <button class="btn sm" data-h="pdf" ${n.pdf?'':'disabled title="Aucun PDF enregistré"'}>PDF</button>
-        ${n.reglee?'':'<button class="btn sm" data-h="paid" title="Marquer réglée aujourd\'hui par virement">Réglée</button>'}
+        ${st.k==='ok'?'':'<button class="btn sm" data-h="paid" title="Régler le solde aujourd\'hui par virement">Régler</button>'}
         <button class="btn sm ghost danger" data-h="del" aria-label="Supprimer">✕</button>
       </td></tr>`;
   }).join('');
@@ -1694,11 +1992,13 @@ function bindHist(){
       catch(err){busy();toast('PDF indisponible',true);}
     }
     if(a==='paid'){
-      const n=S.items[id];
-      if(!confirm(`Marquer la note de ${n.prenom} ${n.nom} réglée aujourd'hui par ${String(n.methode||'virement').toLowerCase()} ? Le PDF sera régénéré.`))return;
+      const n=S.items[id];const rest=restOf(n);
+      if(rest<=0.004)return;
+      if(!confirm(`Enregistrer un règlement de ${fmtEUR(rest)} aujourd'hui par virement pour ${n.prenom} ${n.nom} ? Le PDF sera régénéré.`))return;
       if(S.cur&&S.cur.id===id&&(S.dirty||S.pjFiles.size)){toast('Enregistre d\'abord la note ouverte',true);return;}
       await openNote(id);
-      S.cur.reglee=true;S.cur.dateRemb=todayISO();S.cur.methode=S.cur.methode||'Virement';stateToForm();
+      S.cur.reglements=[...(S.cur.reglements||[]),{id:uid('p'),date:todayISO(),methode:'Virement',montant:rest}];
+      stateToForm();
       await saveNote();
     }
   });
@@ -1715,6 +2015,8 @@ function renderSettings(){
   $('#lsArt').innerHTML=own(S.config.artistes||[],'artistes')+S.notesArtistes.filter(a=>!ownArt.has(normKey(a.prenom+' '+a.nom))).map(a=>`<span class="tag ro">${esc(a.prenom+' '+a.nom)}${a.scene?' « '+esc(a.scene)+' »':''}</span>`).join('');
   $('#typesBody').innerHTML=S.config.types.map((t,i)=>`<tr data-i="${i}"><td><input type="text" data-t="l" value="${esc(t.l)}" aria-label="Libellé"></td><td style="width:120px"><input type="text" data-t="c" value="${esc(t.c)}" aria-label="Compte"></td><td><button class="ico" data-t-del="${i}" title="Retirer ce type">✕</button></td></tr>`).join('');
   $('#cTva').value=S.config.compteTva;$('#cTtc').value=S.config.compteTtc;
+  $('#fxBody').innerHTML=DEVISES.map(d=>`<tr><td style="white-space:nowrap">${esc(d.c)} · ${esc(d.n)}</td>
+    <td style="width:130px"><input type="text" inputmode="decimal" data-fx="${esc(d.c)}" value="${fmtFx(d.fixe?d.fx:fxDefaut(d.c))}" ${d.fixe?'readonly':''} aria-label="1 € en ${esc(d.c)}"></td></tr>`).join('');
 }
 function bindSettings(){
   document.addEventListener('click',e=>{
@@ -1734,6 +2036,12 @@ function bindSettings(){
     }
   });
   ['#addEquipe','#addArt'].forEach(s=>$(s).addEventListener('keydown',e=>{if(e.key==='Enter')$(`[data-src="${s.slice(1)}"]`).click();}));
+  $('#saveFx').addEventListener('click',()=>{
+    const fx={...FX_DEFAUT};
+    $$('#fxBody input[data-fx]').forEach(i=>{const v=num(i.value);if(v>0)fx[i.dataset.fx]=v;});
+    DEVISES.filter(d=>d.fixe).forEach(d=>fx[d.c]=d.fx);
+    S.config.fx=fx;saveConfig();renderSettings();toast('Taux de change enregistrés');
+  });
   $('#addType').addEventListener('click',()=>{S.config.types.push({k:uid('t_'),l:'Nouveau type',c:''});renderSettings();});
   $('#saveTypes').addEventListener('click',()=>{
     $$('#typesBody tr').forEach(tr=>{const t=S.config.types[+tr.dataset.i];t.l=tr.querySelector('[data-t="l"]').value.trim()||t.l;t.c=tr.querySelector('[data-t="c"]').value.trim();});
@@ -1761,7 +2069,7 @@ function renderAll(){stateToForm();renderLines();renderHist();renderSettings();}
   initStatic();
   await loadAll();
   S.cur=blankNote();
-  bindForm();bindLines();bindDrop();bindHist();bindSettings();
+  bindForm();bindLines();bindPays();bindDrop();bindHist();bindSettings();
   $$('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
   $('#btnSave').addEventListener('click',()=>saveNote());
   $('#btnNew').addEventListener('click',()=>newNote());
