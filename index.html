@@ -129,6 +129,9 @@ main {
 .admin-grid {
   grid-template-columns: repeat(5, 1fr);
 }
+.admin-grid.six {
+  grid-template-columns: repeat(6, 1fr);
+}
 .admin-grid .tool-card {
   padding: 14px 16px;
 }
@@ -165,7 +168,7 @@ main {
 
 @media (max-width: 900px) {
   .main-grid { grid-template-columns: 1fr; }
-  .admin-grid { grid-template-columns: repeat(2, 1fr); }
+  .admin-grid, .admin-grid.six { grid-template-columns: repeat(2, 1fr); }
   .infos-row { flex-direction: column; }
 }
 
@@ -296,7 +299,7 @@ nav { animation: fadeUp 0.4s ease both; }
 @media (max-width: 600px) {
   nav, main, footer { padding-left: 24px; padding-right: 24px; }
   main { padding-top: 48px; }
-  .main-grid, .admin-grid { grid-template-columns: 1fr; }
+  .main-grid, .admin-grid, .admin-grid.six { grid-template-columns: 1fr; }
   .infos-row { flex-direction: column; }
 }
 </style>
@@ -336,21 +339,17 @@ nav { animation: fadeUp 0.4s ease both; }
         <div class="tool-name">IG Content<br>Generator<br><span class="tool-sub">Posts · Reels · Stories</span></div>
         <div class="tool-tags"><span class="tag hi">Sortie</span><span class="tag hi">Certif</span><span class="tag hi">Actu</span><span class="tag hi">Synchro</span></div>
       </a>
-
-      <a class="tool-card hero-card" href="suivi_ventes.html">
-        <div class="card-top">
-          <span class="tool-arrow">↗</span>
-        </div>
-        <div class="tool-name">Suivi Ventes<br><span class="tool-sub">Albums · Singles · SNEP</span></div>
-        <div class="tool-tags"><span class="tag hi">Dashboard</span><span class="tag hi">Import</span><span class="tag hi">Charts</span></div>
-      </a>
     </div>
 
     <div class="section-label">Admin Tools</div>
-    <div class="tools-grid admin-grid">
+    <div class="tools-grid admin-grid six">
       <a class="tool-card" href="notes.html">
         <div class="card-top"><span class="tool-arrow">↗</span></div>
         <div class="tool-name">Notes NDA / NDD</div>
+      </a>
+      <a class="tool-card" href="ndf.html">
+        <div class="card-top"><span class="tool-arrow">↗</span></div>
+        <div class="tool-name">Notes de frais</div>
       </a>
       <a class="tool-card" href="sacem_depot.html">
         <div class="card-top"><span class="tool-arrow">↗</span></div>
@@ -367,14 +366,6 @@ nav { animation: fadeUp 0.4s ease both; }
       <a class="tool-card" href="release_create.html">
         <div class="card-top"><span class="tool-arrow">↗</span></div>
         <div class="tool-name">+ Event planning</div>
-      </a>
-    </div>
-
-    <div class="section-label">Tests</div>
-    <div class="tools-grid admin-grid">
-      <a class="tool-card" href="catalogues.html">
-        <div class="card-top"><span class="tool-arrow">↗</span></div>
-        <div class="tool-name">Catalogues éditoriaux<br><span class="tool-sub">Sacem · Revenus · Songwriters</span></div>
       </a>
     </div>
 
