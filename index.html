@@ -129,6 +129,9 @@ main {
 .admin-grid {
   grid-template-columns: repeat(5, 1fr);
 }
+.admin-grid.six {
+  grid-template-columns: repeat(6, 1fr);
+}
 .admin-grid .tool-card {
   padding: 14px 16px;
 }
@@ -165,7 +168,7 @@ main {
 
 @media (max-width: 900px) {
   .main-grid { grid-template-columns: 1fr; }
-  .admin-grid { grid-template-columns: repeat(2, 1fr); }
+  .admin-grid, .admin-grid.six { grid-template-columns: repeat(2, 1fr); }
   .infos-row { flex-direction: column; }
 }
 
@@ -296,7 +299,7 @@ nav { animation: fadeUp 0.4s ease both; }
 @media (max-width: 600px) {
   nav, main, footer { padding-left: 24px; padding-right: 24px; }
   main { padding-top: 48px; }
-  .main-grid, .admin-grid { grid-template-columns: 1fr; }
+  .main-grid, .admin-grid, .admin-grid.six { grid-template-columns: 1fr; }
   .infos-row { flex-direction: column; }
 }
 </style>
@@ -347,10 +350,14 @@ nav { animation: fadeUp 0.4s ease both; }
     </div>
 
     <div class="section-label">Admin Tools</div>
-    <div class="tools-grid admin-grid">
+    <div class="tools-grid admin-grid six">
       <a class="tool-card" href="notes.html">
         <div class="card-top"><span class="tool-arrow">↗</span></div>
         <div class="tool-name">Notes NDA / NDD</div>
+      </a>
+      <a class="tool-card" href="ndf.html">
+        <div class="card-top"><span class="tool-arrow">↗</span></div>
+        <div class="tool-name">Notes de frais</div>
       </a>
       <a class="tool-card" href="sacem_depot.html">
         <div class="card-top"><span class="tool-arrow">↗</span></div>
