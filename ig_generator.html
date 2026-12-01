@@ -1529,6 +1529,22 @@ nav {
                 <button class="size-btn" type="button" data-size="credits" data-dir="1">+</button>
               </div>
             </div>
+            <div class="size-row" id="sizeTrackTitleRow" style="display:none">
+              <span class="size-row-label">Titre des tracks</span>
+              <div class="size-row-buttons">
+                <button class="size-btn" type="button" data-size="trackTitle" data-dir="-1">−</button>
+                <span class="size-row-value" id="sizeTrackTitleVal">100%</span>
+                <button class="size-btn" type="button" data-size="trackTitle" data-dir="1">+</button>
+              </div>
+            </div>
+            <div class="size-row" id="sizeTrackSwRow" style="display:none">
+              <span class="size-row-label">Songwriter (tracks)</span>
+              <div class="size-row-buttons">
+                <button class="size-btn" type="button" data-size="trackSw" data-dir="-1">−</button>
+                <span class="size-row-value" id="sizeTrackSwVal">100%</span>
+                <button class="size-btn" type="button" data-size="trackSw" data-dir="1">+</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1700,7 +1716,7 @@ const S = {
   accentColor: '#FF2D3A',
   logoColor: 'white',
   // Manual size adjustments — integer steps (-5 to +5), each step = ±10%
-  sizes: { artist: 0, title: 0, credits: 0, desc: 0 }
+  sizes: { artist: 0, title: 0, credits: 0, desc: 0, trackTitle: 0, trackSw: 0 }
 };
 
 // Applies current state to CSS variables on the given element.
@@ -1874,6 +1890,10 @@ const tracksSection = document.getElementById('tracksSection');
 function applyTracksUI() {
   const show = S.type === 'sortie' && (S.releaseType === 'EP' || S.releaseType === 'Album');
   tracksSection.classList.toggle('visible', show);
+  const ttRow = document.getElementById('sizeTrackTitleRow');
+  const tsRow = document.getElementById('sizeTrackSwRow');
+  if (ttRow) ttRow.style.display = show ? '' : 'none';
+  if (tsRow) tsRow.style.display = show ? '' : 'none';
 }
 function makeTrack(name) {
   return { name: name || '', songwriters: [], ecrit: true, compose: true, realise: false, relation: 'avec' };
@@ -2509,7 +2529,9 @@ const SIZE_VAL_IDS = {
   artist:  'sizeArtistVal',
   title:   'sizeTitleVal',
   credits: 'sizeCreditsVal',
-  desc:    'sizeDescVal'
+  desc:    'sizeDescVal',
+  trackTitle: 'sizeTrackTitleVal',
+  trackSw:    'sizeTrackSwVal'
 };
 
 function refreshSizeUI() {
@@ -2820,46 +2842,32 @@ function updatePreviewSortie() {
       }
     });
 
-    // Check if all tracks can be grouped (all share same credits)
-    const allGrouped = groups.length === 1 && validTracks.length > 1;
-    // Check if some groups have multiple tracks
-    const hasGroups = groups.some(g => g.tracks.length > 1);
+    // Size multipliers for track elements
+    const ttMult = 1 + S.sizes.trackTitle * SIZE_STEP_PCT;
+    const tsMult = 1 + S.sizes.trackSw * SIZE_STEP_PCT;
 
-    if (hasGroups) {
-      // Grouped display: track names on separate lines, then shared credit below
-      groups.forEach(g => {
-        const grp = document.createElement('div'); grp.className = 'pv-track-group';
-        g.tracks.forEach(t => {
-          const titleDiv = document.createElement('div'); titleDiv.className = 'pv-track-group-title';
-          titleDiv.textContent = '"' + t.name + '"';
-          grp.appendChild(titleDiv);
-        });
-        const creditLine = document.createElement('div'); creditLine.className = 'pv-track-group-credit';
-        const act = g.action;
-        if (act) {
-          const cs = document.createElement('span'); cs.className = 'pv-track-credit'; cs.textContent = act; creditLine.appendChild(cs);
-        }
-        grp.appendChild(creditLine);
-        const swLine = document.createElement('div'); swLine.className = 'pv-track-group-sw';
-        swLine.textContent = formatNames(g.songwriters);
-        grp.appendChild(swLine);
-        pvCreditsTracks.appendChild(grp);
+    // Always use stacked layout: titles, then credit line, then songwriter line
+    // Groups with same credits are merged (titles stacked, shared credit below)
+    groups.forEach(g => {
+      const grp = document.createElement('div'); grp.className = 'pv-track-group';
+      g.tracks.forEach(t => {
+        const titleDiv = document.createElement('div'); titleDiv.className = 'pv-track-group-title';
+        titleDiv.textContent = '"' + t.name + '"';
+        titleDiv.style.fontSize = (2 * ttMult) + 'cqi';
+        grp.appendChild(titleDiv);
       });
-    } else {
-      // No grouping possible — each track on its own line with individual credits
-      validTracks.forEach(t => {
-        const line = document.createElement('div'); line.className = 'pv-track-line';
-        const ts = document.createElement('span'); ts.className = 'pv-track-title';
-        ts.textContent = '"' + t.name + '"'; line.appendChild(ts);
-        const dash = document.createElement('span'); dash.className = 'pv-track-dash';
-        dash.textContent = '—'; line.appendChild(dash);
-        const act = trackAction(t);
-        if (act) { const cs = document.createElement('span'); cs.className = 'pv-track-credit'; cs.textContent = act; line.appendChild(cs); }
-        const sw = document.createElement('span'); sw.className = 'pv-track-sw';
-        sw.textContent = formatNames(t.songwriters); line.appendChild(sw);
-        pvCreditsTracks.appendChild(line);
-      });
-    }
+      const creditLine = document.createElement('div'); creditLine.className = 'pv-track-group-credit';
+      const act = g.action;
+      if (act) {
+        const cs = document.createElement('span'); cs.className = 'pv-track-credit'; cs.textContent = act; creditLine.appendChild(cs);
+      }
+      grp.appendChild(creditLine);
+      const swLine = document.createElement('div'); swLine.className = 'pv-track-group-sw';
+      swLine.textContent = formatNames(g.songwriters);
+      swLine.style.fontSize = (2.2 * tsMult) + 'cqi';
+      grp.appendChild(swLine);
+      pvCreditsTracks.appendChild(grp);
+    });
   } else {
     pvCreditsTracks.innerHTML = '';
     const c = getCreditsLines();
