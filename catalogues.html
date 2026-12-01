@@ -433,6 +433,7 @@ nav{z-index:40 !important;gap:18px}
       <button class="btn" id="btn-export" title="Enregistrer une sauvegarde de la base">Sauvegarder</button>
       <button class="btn" id="btn-restore" title="Restaurer une sauvegarde">Restaurer</button>
       <input type="file" id="file-restore" accept=".json,application/json" hidden>
+      <button class="btn" id="btn-repair" title="Recalculer les totaux de répartitions depuis les données brutes">🔧 Réparer</button>
       <button class="btn primary" id="btn-import">Importer des données</button>
     </div>
   </div>
@@ -931,6 +932,30 @@ function importBase(file){
     }catch(e){toast('Restauration impossible : '+(e.message||e));}
   };
   fr.readAsText(file,'utf-8');
+}
+
+/* ---------------- réparation de la base ---------------- */
+// Recalcule tous les champs dérivés (net, reps, ans) depuis o.r pour toutes les sociétés.
+// Utile après un import catalogue qui aurait laissé les totaux incohérents.
+async function reparer(){
+  if(!confirm('Recalculer les totaux de répartitions et vérifier la cohérence de la base ?\n\nCette opération ne supprime rien, elle recalcule les champs dérivés depuis les données brutes.'))return;
+  var n=0;
+  SOCIETES.forEach(function(s){
+    var O=store.oeuvres[s.id]||{};
+    Object.keys(O).forEach(function(c){
+      var o=O[c];if(!o)return;
+      // S'assurer que chaque œuvre qui a des répartitions brutes (o.r) a ses totaux recalculés
+      if(o.r&&Object.keys(o.r).length){deriver(o);n++;}
+      // Migrer les œuvres en ancien format vers o.r si nécessaire
+      else if(!o.r&&(o.net||o.de||o.dr||o.ph)){migrerRevenus(o);if(o.r)deriver(o);n++;}
+    });
+  });
+  invalide();
+  toast('Réparation : '+n+' œuvres recalculées. Enregistrement…');
+  try{
+    for(var i=0;i<SOCIETES.length;i++)await saveOeuvres(SOCIETES[i].id);
+    render();toast('Base réparée et enregistrée ('+n+' œuvres)');
+  }catch(e){toast('Erreur d\'enregistrement : '+(e.message||e));}
 }
 
 /* ---------------- lecture et écriture, selon le mode ---------------- */
@@ -1657,7 +1682,7 @@ function importCatalogue(soc,head,rws,fichier){
     var code=normCode(r[C.code]);if(!code)return;
     var o=O[code];
     if(!o){o=O[code]={code:code,titre:'',parts:[],net:0,ans:{},reps:{},cat:true};nouvelles++;}
-    if(!vus[code]){vus[code]=1;o.parts=[];o.soc=null;delete o.sous;}   // le catalogue fait foi sur les splits
+    if(!vus[code]){vus[code]=1;o.parts=[];delete o.soc;delete o.sous;}   // le catalogue fait foi sur les splits
     o.cat=true;
     if(C.titre>=0&&String(r[C.titre]).trim())o.titre=String(r[C.titre]).trim();
     if(C.genre>=0&&String(r[C.genre]).trim())o.genre=String(r[C.genre]).trim();
@@ -1674,6 +1699,9 @@ function importCatalogue(soc,head,rws,fichier){
       dr:((o.soc&&o.soc.dr)||0)+p.dr,ph:((o.soc&&o.soc.ph)||0)+p.ph};
     n++;
   });
+  // Recalculer les champs dérivés (net, reps, ans) depuis o.r pour toutes les œuvres
+  // qui ont des répartitions. Cela garantit que les totaux restent corrects après l'import.
+  Object.keys(O).forEach(function(c){var oe=O[c];if(oe&&oe.r&&Object.keys(oe.r).length)deriver(oe);});
   var m=store.meta[soc]||(store.meta[soc]={});
   m.coad=coad;m.catalogueDate=today();m.catalogueFichier=fichier;
   return {lignes:n,oeuvres:Object.keys(vus).length,nouvelles:nouvelles,coad:coad};
@@ -5178,6 +5206,7 @@ function modalImport(){
 el('btn-import').onclick=modalImport;
 el('btn-export').onclick=exportBase;
 el('btn-restore').onclick=function(){el('file-restore').click();};
+el('btn-repair').onclick=reparer;
 el('file-restore').onchange=function(){if(this.files&&this.files[0])importBase(this.files[0]);this.value='';};
 (async function(){
   if(location.protocol!=='file:'){
