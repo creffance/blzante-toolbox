@@ -433,6 +433,7 @@ nav{z-index:40 !important;gap:18px}
       <button class="btn" id="btn-export" title="Enregistrer une sauvegarde de la base">Sauvegarder</button>
       <button class="btn" id="btn-restore" title="Restaurer une sauvegarde">Restaurer</button>
       <input type="file" id="file-restore" accept=".json,application/json" hidden>
+      <button class="btn" id="btn-diag" title="Afficher l'état de la base pour diagnostic">🔍 Diagnostic</button>
       <button class="btn" id="btn-repair" title="Recalculer les totaux de répartitions depuis les données brutes">🔧 Réparer</button>
       <button class="btn primary" id="btn-import">Importer des données</button>
     </div>
@@ -934,7 +935,73 @@ function importBase(file){
   fr.readAsText(file,'utf-8');
 }
 
-/* ---------------- réparation de la base ---------------- */
+/* ---------------- diagnostic et réparation de la base ---------------- */
+function diagnostiquer(){
+  var rapport=[];
+  SOCIETES.forEach(function(s){
+    var soc=s.id,O=store.oeuvres[soc]||{},E=store.edits[soc]||{},L=store.liens[soc]||{};
+    var nOe=Object.keys(O).length, nEd=Object.keys(E).length, nLi=Object.keys(L).length;
+    var avecR=0,avecNet=0,avecReps=0,avecCat=0,avecSW=0,avecAlloc=0,swTotal=0;
+    Object.keys(O).forEach(function(c){
+      var o=O[c];
+      if(o.r&&Object.keys(o.r).length)avecR++;
+      if(o.net)avecNet++;
+      if(o.reps&&Object.keys(o.reps).length)avecReps++;
+      if(o.cat)avecCat++;
+    });
+    Object.keys(E).forEach(function(c){
+      var e=E[c];
+      if(e.sw&&e.sw.length){avecSW++;swTotal+=e.sw.length;}
+      if(e.alloc&&e.alloc.length)avecAlloc++;
+    });
+    var swSignes=swList(soc).filter(estBLZ).length;
+    var m=store.meta[soc]||{};
+    rapport.push('═══ '+s.nom+' ('+soc+') ═══');
+    rapport.push('  Œuvres en mémoire : '+nOe);
+    rapport.push('  Œuvres du catalogue (cat=true) : '+avecCat);
+    rapport.push('  Œuvres avec o.r (répartitions brutes) : '+avecR);
+    rapport.push('  Œuvres avec o.net > 0 : '+avecNet);
+    rapport.push('  Œuvres avec o.reps (répartitions indexées) : '+avecReps);
+    rapport.push('  Edits en mémoire : '+nEd);
+    rapport.push('  Edits avec SW rattaché : '+avecSW+' ('+swTotal+' rattachements)');
+    rapport.push('  Edits avec allocation manuelle : '+avecAlloc);
+    rapport.push('  Liens ayant-droit→SW : '+nLi);
+    rapport.push('  Songwriters signés : '+swSignes);
+    rapport.push('  Meta lastRep : '+(m.lastRep||'aucune'));
+    rapport.push('  Meta chunks : '+(m.chunks||0));
+    rapport.push('  Meta bulkMaj : '+(m.bulkMaj||'jamais'));
+    rapport.push('');
+  });
+  rapport.push('═══ Songwriters ═══');
+  rapport.push('  Total fiches : '+Object.keys(store.songwriters).length);
+  rapport.push('  Overlays : '+Object.keys(store.overlays).length);
+  rapport.push('  Fusions : '+Object.keys(store.fusions||{}).length);
+  rapport.push('');
+  rapport.push('═══ Snap localStorage ═══');
+  try{
+    var snap=localStorage.getItem('blz-catalogues-snap-v1');
+    if(snap){
+      var d=JSON.parse(snap);
+      rapport.push('  Présent, date : '+new Date(d.t).toISOString());
+      SOCIETES.forEach(function(s){
+        var sO=d.oeuvres&&d.oeuvres[s.id]?Object.keys(d.oeuvres[s.id]).length:0;
+        var sE=d.edits&&d.edits[s.id]?Object.keys(d.edits[s.id]).length:0;
+        var sL=d.liens&&d.liens[s.id]?Object.keys(d.liens[s.id]).length:0;
+        rapport.push('  '+s.nom+' : '+sO+' œuvres, '+sE+' edits, '+sL+' liens');
+      });
+    }else rapport.push('  Absent');
+  }catch(e){rapport.push('  Erreur : '+e.message);}
+
+  var txt=rapport.join('\n');
+  console.log(txt);
+  openModal('<div class="eyebrow">Diagnostic</div><h2>État de la base</h2>',
+    '<pre style="font-size:12px;line-height:1.5;white-space:pre-wrap;max-height:60vh;overflow:auto;background:var(--bg2);padding:12px;border-radius:8px">'+esc(txt)+'</pre>'+
+    '<div class="hint" style="margin-top:8px">Copiez ce rapport et envoyez-le pour analyse.</div>',
+    '<button class="btn" id="diag-copy">Copier</button> <button class="btn primary" id="diag-ok">Fermer</button>');
+  el('diag-ok').onclick=closeModal;
+  el('diag-copy').onclick=function(){navigator.clipboard.writeText(txt).then(function(){toast('Copié');});};
+}
+
 // Recalcule tous les champs dérivés (net, reps, ans) depuis o.r pour toutes les sociétés.
 // Utile après un import catalogue qui aurait laissé les totaux incohérents.
 async function reparer(){
@@ -944,9 +1011,7 @@ async function reparer(){
     var O=store.oeuvres[s.id]||{};
     Object.keys(O).forEach(function(c){
       var o=O[c];if(!o)return;
-      // S'assurer que chaque œuvre qui a des répartitions brutes (o.r) a ses totaux recalculés
       if(o.r&&Object.keys(o.r).length){deriver(o);n++;}
-      // Migrer les œuvres en ancien format vers o.r si nécessaire
       else if(!o.r&&(o.net||o.de||o.dr||o.ph)){migrerRevenus(o);if(o.r)deriver(o);n++;}
     });
   });
@@ -5206,6 +5271,7 @@ function modalImport(){
 el('btn-import').onclick=modalImport;
 el('btn-export').onclick=exportBase;
 el('btn-restore').onclick=function(){el('file-restore').click();};
+el('btn-diag').onclick=diagnostiquer;
 el('btn-repair').onclick=reparer;
 el('file-restore').onchange=function(){if(this.files&&this.files[0])importBase(this.files[0]);this.value='';};
 (async function(){
