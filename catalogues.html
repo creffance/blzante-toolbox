@@ -1002,18 +1002,29 @@ function diagnostiquer(){
   el('diag-copy').onclick=function(){navigator.clipboard.writeText(txt).then(function(){toast('Copié');});};
 }
 
-// Recalcule tous les champs dérivés (net, reps, ans) depuis o.r pour toutes les sociétés.
-// Utile après un import catalogue qui aurait laissé les totaux incohérents.
+// Recalcule tous les champs dérivés (net, reps, ans) depuis o.r pour toutes les sociétés,
+// et recalcule lastRep depuis les données o.r existantes.
 async function reparer(){
   if(!confirm('Recalculer les totaux de répartitions et vérifier la cohérence de la base ?\n\nCette opération ne supprime rien, elle recalcule les champs dérivés depuis les données brutes.'))return;
   var n=0;
   SOCIETES.forEach(function(s){
-    var O=store.oeuvres[s.id]||{};
+    var O=store.oeuvres[s.id]||{},maxRep=0;
     Object.keys(O).forEach(function(c){
       var o=O[c];if(!o)return;
-      if(o.r&&Object.keys(o.r).length){deriver(o);n++;}
+      if(o.r&&Object.keys(o.r).length){
+        deriver(o);n++;
+        // Recalculer lastRep depuis les clés de o.r
+        Object.keys(o.r).forEach(function(k){
+          if(/^\d+$/.test(k)&&+k>maxRep)maxRep=+k;
+        });
+      }
       else if(!o.r&&(o.net||o.de||o.dr||o.ph)){migrerRevenus(o);if(o.r)deriver(o);n++;}
     });
+    // Restaurer lastRep si trouvé dans les données
+    if(maxRep>0){
+      var m=store.meta[s.id]||(store.meta[s.id]={});
+      m.lastRep=maxRep;m.lastRepDate=repDate(maxRep).iso;
+    }
   });
   invalide();
   toast('Réparation : '+n+' œuvres recalculées. Enregistrement…');
@@ -1766,9 +1777,15 @@ function importCatalogue(soc,head,rws,fichier){
   });
   // Recalculer les champs dérivés (net, reps, ans) depuis o.r pour toutes les œuvres
   // qui ont des répartitions. Cela garantit que les totaux restent corrects après l'import.
-  Object.keys(O).forEach(function(c){var oe=O[c];if(oe&&oe.r&&Object.keys(oe.r).length)deriver(oe);});
+  var maxRep=0;
+  Object.keys(O).forEach(function(c){var oe=O[c];if(oe&&oe.r&&Object.keys(oe.r).length){
+    deriver(oe);
+    Object.keys(oe.r).forEach(function(k){if(/^\d+$/.test(k)&&+k>maxRep)maxRep=+k;});
+  }});
   var m=store.meta[soc]||(store.meta[soc]={});
   m.coad=coad;m.catalogueDate=today();m.catalogueFichier=fichier;
+  // Restaurer lastRep si des répartitions existent dans les œuvres
+  if(maxRep>0&&(!m.lastRep||maxRep>+m.lastRep)){m.lastRep=maxRep;m.lastRepDate=repDate(maxRep).iso;}
   return {lignes:n,oeuvres:Object.keys(vus).length,nouvelles:nouvelles,coad:coad};
 }
 
