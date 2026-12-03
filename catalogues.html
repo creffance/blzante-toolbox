@@ -967,6 +967,16 @@ function diagnostiquer(){
     rapport.push('  Edits avec allocation manuelle : '+avecAlloc);
     rapport.push('  Liens ayant-droit→SW : '+nLi);
     rapport.push('  Songwriters signés : '+swSignes);
+    // Compter les oeuvres à traiter vs vérifiées
+    var rs=rows(soc),aTraiter=0,verifie=0;
+    rs.forEach(function(r){
+      if(r.na)return;
+      var e2=(E[r.code]||{});
+      if(r.sw.length&&(e2.vok||e2.vsig))verifie++;
+      else if(!r.sw.length||r.vstat==='attente')aTraiter++;
+    });
+    rapport.push('  Œuvres vérifiées (vok/vsig) : '+verifie);
+    rapport.push('  Œuvres à traiter : '+aTraiter);
     rapport.push('  Meta lastRep : '+(m.lastRep||'aucune'));
     rapport.push('  Meta chunks : '+(m.chunks||0));
     rapport.push('  Meta bulkMaj : '+(m.bulkMaj||'jamais'));
@@ -976,6 +986,28 @@ function diagnostiquer(){
   rapport.push('  Total fiches : '+Object.keys(store.songwriters).length);
   rapport.push('  Overlays : '+Object.keys(store.overlays).length);
   rapport.push('  Fusions : '+Object.keys(store.fusions||{}).length);
+  // Détail des overlays pour vérifier que les données sont bien chargées
+  var ovKeys=Object.keys(store.overlays);
+  if(ovKeys.length){
+    rapport.push('  --- Détail overlays (premiers 10) ---');
+    ovKeys.slice(0,10).forEach(function(k){
+      var ov=store.overlays[k];
+      rapport.push('    '+k+' : coad='+(ov.coad||'∅')+' part='+(ov.part!=null?ov.part:'∅')+
+        ' ipis='+(ov.ipis&&ov.ipis.length?ov.ipis.length:'0')+
+        ' ads='+(ov.ads&&ov.ads.length?ov.ads.length:'0')+
+        ' societe='+(ov.societe||'∅')+' type='+(ov.type||'∅'));
+    });
+  }
+  // Détail des songwriters signés pour vérifier la fusion avec les overlays
+  rapport.push('  --- SW signés avec données (premiers 15) ---');
+  var allSW=Object.keys(store.songwriters).map(function(k){return store.songwriters[k];})
+    .filter(function(s){return estBLZ(s);}).slice(0,15);
+  allSW.forEach(function(s){
+    rapport.push('    '+s.id+' "'+s.nom+'" : coad='+(s.coad||'∅')+' part='+(s.part!=null?s.part:'∅')+
+      ' ads='+(s.ads&&s.ads.length?s.ads.length:'0')+
+      ' ipis='+(s.ipis&&s.ipis.length?s.ipis.length:'0')+
+      ' source='+(s.source||'∅'));
+  });
   rapport.push('');
   rapport.push('═══ Snap localStorage ═══');
   try{
