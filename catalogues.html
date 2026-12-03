@@ -435,6 +435,7 @@ nav{z-index:40 !important;gap:18px}
       <input type="file" id="file-restore" accept=".json,application/json" hidden>
       <button class="btn" id="btn-diag" title="Afficher l'état de la base pour diagnostic">🔍 Diagnostic</button>
       <button class="btn" id="btn-repair" title="Recalculer les totaux de répartitions depuis les données brutes">🔧 Réparer</button>
+      <button class="btn" id="btn-reconcile" title="Réconcilier les fiches SW standalone avec les fiches roster">🔗 Réconcilier SW</button>
       <button class="btn primary" id="btn-import">Importer des données</button>
     </div>
   </div>
@@ -933,6 +934,106 @@ function importBase(file){
     }catch(e){toast('Restauration impossible : '+(e.message||e));}
   };
   fr.readAsText(file,'utf-8');
+}
+
+/* ---------------- réconciliation SW roster ↔ standalone ---------------- */
+// Les songwriters du roster (r:xxx) n'ont pas les données Sacem (COAD, IPI, ads)
+// qui sont sur des fiches standalone (sw-xxx). Cette fonction les réconcilie.
+async function reconcilierSW(){
+  var pairs=[],roster=[],standalone=[];
+  // Séparer les fiches roster des fiches standalone signées
+  Object.keys(store.songwriters).forEach(function(k){
+    var sw=store.songwriters[k];if(!sw)return;
+    if(/^r:/.test(k))roster.push(sw);
+    else if(estBLZ(sw)&&!(/^[pb]:/.test(k)))standalone.push(sw);
+  });
+  if(!standalone.length){toast('Aucune fiche standalone à réconcilier.');return;}
+  // Pour chaque fiche standalone, chercher la fiche roster correspondante
+  standalone.forEach(function(st){
+    var n=norm(st.nom);if(!n)return;
+    var match=null;
+    // Chercher par nom exact
+    for(var i=0;i<roster.length;i++){
+      var r=roster[i];
+      if(norm(r.nom)===n){match=r;break;}
+      if((r.alias||[]).some(function(a){return norm(a)===n;})){match=r;break;}
+      // Chercher par nom des ads du standalone dans les alias du roster
+      if((st.ads||[]).some(function(ad){
+        return norm(ad.nom)===norm(r.nom)||(r.alias||[]).some(function(a){return norm(a)===norm(ad.nom);});
+      })){match=r;break;}
+    }
+    // Chercher par similitude de nom
+    if(!match){
+      var best=null,bestSc=0;
+      roster.forEach(function(r){
+        var sc=simil(n,norm(r.nom));
+        (r.alias||[]).forEach(function(a){sc=Math.max(sc,simil(n,norm(a)));});
+        // Chercher aussi dans les noms des ads du standalone
+        (st.ads||[]).forEach(function(ad){
+          sc=Math.max(sc,simil(norm(ad.nom),norm(r.nom)));
+          (r.alias||[]).forEach(function(a){sc=Math.max(sc,simil(norm(ad.nom),norm(a)));});
+        });
+        if(sc>bestSc){bestSc=sc;best=r;}
+      });
+      if(bestSc>=0.65)match=best;
+    }
+    if(match)pairs.push({standalone:st,roster:match});
+  });
+  if(!pairs.length){toast('Aucune paire trouvée à réconcilier.');return;}
+  // Afficher un résumé et demander confirmation
+  var txt=pairs.length+' paires trouvées :\n\n'+
+    pairs.map(function(p){return '• '+p.standalone.nom+' ('+p.standalone.id+') → '+p.roster.nom+' ('+p.roster.id+')';}).join('\n')+
+    '\n\nLes données Sacem (COAD, IPI, ayants droit, part, statut) seront copiées vers la fiche roster.\nLes fiches standalone seront fusionnées.';
+  if(!confirm(txt))return;
+  // Effectuer la réconciliation
+  var n2=0;
+  for(var j=0;j<pairs.length;j++){
+    var st2=pairs[j].standalone,ro=pairs[j].roster;
+    // Copier les données Sacem vers le roster entry
+    if(st2.coad&&!ro.coad)ro.coad=st2.coad;
+    if(st2.part!=null)ro.part=st2.part;
+    if(st2.type)ro.type=st2.type;
+    if(st2.ipis&&st2.ipis.length){
+      ro.ipis=ro.ipis||[];
+      st2.ipis.forEach(function(i2){if(ro.ipis.indexOf(i2)<0)ro.ipis.push(i2);});
+    }
+    if(st2.ads&&st2.ads.length){
+      ro.ads=ro.ads||[];
+      st2.ads.forEach(function(a){
+        if(!ro.ads.some(function(b){return adKey(b)===adKey(a);}))ro.ads.push(a);});
+    }
+    if(st2.alias&&st2.alias.length){
+      ro.alias=ro.alias||[];
+      st2.alias.forEach(function(a2){
+        if(a2&&norm(a2)!==norm(ro.nom)&&ro.alias.map(norm).indexOf(norm(a2))<0)ro.alias.push(a2);});
+    }
+    // Ajouter le nom du standalone comme alias s'il est différent
+    if(st2.nom&&norm(st2.nom)!==norm(ro.nom)&&(ro.alias||[]).map(norm).indexOf(norm(st2.nom))<0)
+      (ro.alias=ro.alias||[]).push(st2.nom);
+    if(st2.note&&!ro.note)ro.note=st2.note;
+    if(st2.societe)ro.societe=st2.societe;
+    // Mettre à jour les edits qui référencent le standalone pour pointer vers le roster
+    SOCIETES.forEach(function(s){
+      var E=store.edits[s.id]||{};
+      Object.keys(E).forEach(function(c){
+        var e2=E[c];if(!e2)return;
+        var changed=false;
+        if(e2.sw)e2.sw.forEach(function(x){if(x.id===st2.id){x.id=ro.id;changed=true;}});
+        if(e2.alloc)e2.alloc.forEach(function(x){if(x.id===st2.id){x.id=ro.id;changed=true;}});
+        if(changed)saveEdit(s.id,c);
+      });
+    });
+    // Créer la fusion (standalone absorbé dans roster)
+    store.fusions=store.fusions||{};
+    store.fusions[st2.id]=ro.id;
+    // Sauvegarder l'overlay roster
+    await saveSW(ro);
+    n2++;
+  }
+  // Sauvegarder les fusions et nettoyer
+  await saveMeta();
+  invalide();construireBase();render();
+  toast(n2+' songwriters réconciliés');
 }
 
 /* ---------------- diagnostic et réparation de la base ---------------- */
@@ -5322,6 +5423,7 @@ el('btn-export').onclick=exportBase;
 el('btn-restore').onclick=function(){el('file-restore').click();};
 el('btn-diag').onclick=diagnostiquer;
 el('btn-repair').onclick=reparer;
+el('btn-reconcile').onclick=reconcilierSW;
 el('file-restore').onchange=function(){if(this.files&&this.files[0])importBase(this.files[0]);this.value='';};
 (async function(){
   if(location.protocol!=='file:'){
