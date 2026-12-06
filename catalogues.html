@@ -436,6 +436,7 @@ nav{z-index:40 !important;gap:18px}
       <button class="btn" id="btn-diag" title="Afficher l'état de la base pour diagnostic">🔍 Diagnostic</button>
       <button class="btn" id="btn-repair" title="Recalculer les totaux de répartitions depuis les données brutes">🔧 Réparer</button>
       <button class="btn" id="btn-reconcile" title="Réconcilier les fiches SW standalone avec les fiches roster">🔗 Réconcilier SW</button>
+      <button class="btn" id="btn-saveallsw" title="Enregistrer tous les songwriters">💾 Sauver tous SW</button>
       <button class="btn primary" id="btn-import">Importer des données</button>
     </div>
   </div>
@@ -1337,6 +1338,64 @@ async function saveSW(sw){
   if(MODE==='firebase')return rtSet('songwriters/'+sw.id,corps);
   if(DB)return DB.doc('songwriters/'+sw.id).set(corps);
 }
+// Après enregistrement d'un SW : rattacher à toutes les oeuvres où ses COADs apparaissent
+// (anciennes ET nouvelles), et invalider la vérification si la ventilation change.
+async function propagerSW(sw){
+  var coads={},adKeys={};
+  if(sw.coad)coads[String(sw.coad)]=1;
+  (sw.ads||[]).forEach(function(a){if(a.coad)coads[String(a.coad)]=1;adKeys[adKey(a)]=1;});
+  if(!Object.keys(coads).length&&!Object.keys(adKeys).length)return 0;
+  var touches=[],nbAjout=0,nbInval=0;
+  SOCIETES.forEach(function(s){
+    if(sw.societe&&sw.societe!==s.id)return;  // SW lié à une société précise
+    var O=store.oeuvres[s.id]||{},E=store.edits[s.id]||(store.edits[s.id]={});
+    Object.keys(O).forEach(function(code){
+      var o=O[code];if(!o||o.na)return;
+      // L'oeuvre contient-elle un ayant-droit qui correspond à ce SW ?
+      var aut=auteurs(o);
+      var correspond=aut.some(function(a){return (a.coad&&coads[String(a.coad)])||adKeys[adKey(a)];});
+      if(!correspond)return;
+      var e=E[code];
+      if(e&&e.sw){
+        // L'oeuvre a déjà des rattachements manuels
+        var deja=e.sw.some(function(x){return x.id===sw.id;});
+        if(!deja){
+          // Ajouter ce SW à la liste
+          e.sw.push({id:sw.id,part:sw.part!=null?sw.part:100});
+          nbAjout++;
+        }
+        // Invalider la vérification pour recalculer
+        var avantSig=e.vsig;
+        var avantOk=e.vok;
+        delete e.vsig;delete e.vok;
+        if(avantSig||avantOk)nbInval++;
+        touches.push([s.id,code]);
+      }else{
+        // Pas d'edit : créer un edit avec ce SW
+        E[code]=E[code]||{};
+        E[code].sw=[{id:sw.id,part:sw.part!=null?sw.part:100}];
+        nbAjout++;
+        touches.push([s.id,code]);
+      }
+    });
+  });
+  if(touches.length){
+    await enregistrerEdits(touches);
+    invalide();
+  }
+  return {ajout:nbAjout,inval:nbInval,total:touches.length};
+}
+// Sauvegarder tous les songwriters d'un coup
+async function sauverTousSW(){
+  if(!confirm('Enregistrer tous les songwriters modifiés ?'))return;
+  var ids=Object.keys(store.songwriters),n=0;
+  for(var i=0;i<ids.length;i++){
+    var sw=store.songwriters[ids[i]];
+    if(sw){try{await saveSW(sw);n++;}catch(e){console.warn('erreur save',ids[i],e);}}
+  }
+  toast(n+' fiches enregistrées');
+}
+
 // Une fiche disparaît : ses rapprochements, ses fusions et ses places dans les ventilations aussi.
 function oublierSW(id){
   Object.keys(store.liens).forEach(function(so){var L=store.liens[so]||{};
@@ -5143,7 +5202,16 @@ function ficheSW(id,pre){
     var L=store.liens[soc]||(store.liens[soc]={});
     ads.forEach(function(a){L[adKey(a)]=sw.id;});
     this.disabled=true;el('s-state').textContent='Enregistrement…';
-    try{await saveSW(sw);await saveLiens();closeModal();render();toast('Fiche « '+nom+' » enregistrée');}
+    try{
+      await saveSW(sw);await saveLiens();
+      el('s-state').textContent='Propagation aux œuvres…';
+      var prop=await propagerSW(sw);
+      invalide();closeModal();render();
+      var msg='Fiche « '+nom+' » enregistrée';
+      if(prop&&prop.total)msg+=' · '+prop.ajout+' œuvre'+(prop.ajout>1?'s':'')+ ' rattachée'+(prop.ajout>1?'s':'')+
+        (prop.inval?' · '+prop.inval+' vérification'+(prop.inval>1?'s':'')+' invalidée'+(prop.inval>1?'s':''):'');
+      toast(msg,4000);
+    }
     catch(err){el('s-state').textContent='Échec : '+(err&&err.code?err.code:'écriture refusée');this.disabled=false;}
   };
 }
@@ -5421,6 +5489,7 @@ el('btn-restore').onclick=function(){el('file-restore').click();};
 el('btn-diag').onclick=diagnostiquer;
 el('btn-repair').onclick=reparer;
 el('btn-reconcile').onclick=reconcilierSW;
+el('btn-saveallsw').onclick=sauverTousSW;
 el('file-restore').onchange=function(){if(this.files&&this.files[0])importBase(this.files[0]);this.value='';};
 (async function(){
   if(location.protocol!=='file:'){
