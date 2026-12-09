@@ -54,10 +54,14 @@ nav { display: flex; align-items: center; justify-content: space-between; paddin
 .sw-chip.on .n { color: var(--accent); }
 .fsel { display: flex; flex-direction: column; gap: 5px; }
 .fsel > span { font-family: 'Syne Mono', monospace; font-size: 0.5rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
-.fsel-q input { background: var(--bg); border: 1px solid var(--border); color: var(--text); font-family: 'Syne Mono', monospace;
-  font-size: 0.6rem; padding: 8px 10px; width: 168px; }
-.fsel-q input:focus { outline: none; border-color: var(--accent); }
-.fsel-q input.on { border-color: var(--accent); color: var(--accent); }
+.fsel-q { flex-basis: 100%; order: -1; }
+.fsel-q input { background: var(--bg); border: 1px solid #3a3a3a; color: var(--text); font-family: 'Syne Mono', monospace;
+  font-size: 0.72rem; padding: 10px 14px 10px 32px; width: 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23777' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zm-5.242.656a5 5 0 1 1 0-10 5 5 0 0 1 0 10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: 10px center; background-size: 14px; }
+.fsel-q input::placeholder { color: #555; }
+.fsel-q input:focus { outline: none; border-color: var(--accent); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23e8c547' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zm-5.242.656a5 5 0 1 1 0-10 5 5 0 0 1 0 10z'/%3E%3C/svg%3E"); }
+.fsel-q input.on { border-color: var(--accent); color: var(--accent); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23e8c547' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zm-5.242.656a5 5 0 1 1 0-10 5 5 0 0 1 0 10z'/%3E%3C/svg%3E"); }
 .fsel select { background: var(--bg); border: 1px solid var(--border); color: var(--text); font-family: 'Syne Mono', monospace;
   font-size: 0.6rem; padding: 8px 24px 8px 9px; width: 124px; cursor: pointer; appearance: none; -webkit-appearance: none;
   background-image: linear-gradient(45deg, transparent 50%, #777 50%), linear-gradient(135deg, #777 50%, transparent 50%);
@@ -544,6 +548,7 @@ const SW_ALIASES = {
   // Reverse aliases for matching
   'vincha': 'Vincha', '2b': '2B', 'kev 117': 'Kev 117', 'kev117': 'Kev 117',
   'seri yannick zadi': 'Seri Yannick Zadi', 'ivy': 'Ivy', 'vj': 'VJ',
+  'alice et moi': 'Alice et Moi',
 };
 let SIGNES = null;
 async function chargerSignes() {
